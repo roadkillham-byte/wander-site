@@ -1,11 +1,33 @@
 {
   "date": "2026-11-28",
   "spot": "63A Myall St, Tea Gardens",
-  "hours": "Saturdays and Sundays, 7:00am to 2:00pm",
+  "hours": "Most days 7am to 2pm · Saturdays at the Fold and Faire markets",
   "special": {
     "name": "",
     "price": null
   },
   "note": "",
-  "events": []
+  "events": [
+    {
+      "date": "2026-12-06",
+      "name": "Charity toy run",
+      "where": "Stockton",
+      "spot": "Stockton charity toy run",
+      "hours": "from 8am"
+    }
+  ],
+  "usual": {
+    "spot": "63A Myall St, Tea Gardens",
+    "hours": "Most days 7am to 2pm · Saturdays at the Fold and Faire markets"
+  },
+  "days": {
+    "0": {
+      "spot": "63A Myall St, Tea Gardens",
+      "hours": "7am to 2pm"
+    },
+    "6": {
+      "spot": "Fold and Faire markets",
+      "hours": ""
+    }
+  }
 }

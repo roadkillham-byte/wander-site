@@ -264,9 +264,13 @@ if (typeof window !== 'undefined') (function () {
   var strips = document.querySelectorAll('#today-strip');
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
     var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d, s = t.special || {};
-    var txt = (fresh ? 'Today: ' : 'Usually: ') + t.spot + ' · ' + t.hours + (fresh && s.name ? ' · Special: ' + s.name + (s.price ? ' $' + s.price : '') : '') + (fresh && t.note ? ' · ' + t.note : '');
+    // A stale file shows the usual pattern (t.usual), so a one-off spot such as an event never lingers as "Usually:".
+    var where = !fresh && t.usual && t.usual.spot ? t.usual : t;
+    var txt = (fresh ? 'Today: ' : 'Usually: ') + where.spot + (where.hours ? ' · ' + where.hours : '') + (fresh && s.name ? ' · Special: ' + s.name + (s.price ? ' $' + s.price : '') : '') + (fresh && t.note ? ' · ' + t.note : '');
     // A data-fresh-only strip (the hub's Order island) shows only today's real news; its stale fallback would repeat the island's text.
     strips.forEach(function (el) { if (!fresh && el.hasAttribute && el.hasAttribute('data-fresh-only')) return; el.textContent = txt; el.hidden = false; });
+    // The top-bar pill names today's spot once today.json proves the day (the part before the first comma keeps it short).
+    if (fresh) Array.prototype.forEach.call(document.querySelectorAll('[data-open]') || [], function (el) { el.textContent = 'Today: ' + String(t.spot).split(',')[0]; el.setAttribute('data-state', 'open'); el.setAttribute('data-today', '1'); });
     var ev = document.getElementById('events'), up = (t.events || []).filter(function (e) { return e.date >= d; });
     if (ev && up.length) { var ul = document.createElement('ul'); up.forEach(function (e) { var li = document.createElement('li'); li.textContent = e.date + ': ' + e.name + ', ' + e.where; ul.appendChild(li); }); var h = document.createElement('h2'); h.textContent = 'Coming up'; ev.appendChild(h); ev.appendChild(ul); }
   }).catch(function () {});

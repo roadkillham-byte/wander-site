@@ -1,27 +1,22 @@
 /* Wander flair: the top-bar "open" pill and the depth on button hovers. No network, no tracking, nothing stored. */
 (function (root) {
   'use strict';
-  var OPEN = 7 * 60, CLOSE = 14 * 60;   // the posted hours: 7am to 2pm, Saturday and Sunday (Sydney time)
+  // Sam, 2 Dec 2026: the van is at 63A Myall St most days (any day he is not at GABC or an event) and at the Fold and Faire markets
+  // every Saturday. Weekdays vary, so the pill no longer counts down to posted hours: it names Saturday's market, and otherwise asks.
+  // site.js replaces the text with today's spot when today.json is dated today, which is the only proof of where the van is.
   function sydneyParts(d) {
-    var h = 0, m = 0, wd = '';
-    new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).forEach(function (p) {
-      if (p.type === 'hour') h = +p.value % 24; else if (p.type === 'minute') m = +p.value; else if (p.type === 'weekday') wd = p.value;
-    });
-    return { minutes: h * 60 + m, weekend: wd === 'Sat' || wd === 'Sun', sunday: wd === 'Sun' };
+    var wd = '';
+    new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short' }).formatToParts(d).forEach(function (p) { if (p.type === 'weekday') wd = p.value; });
+    return { saturday: wd === 'Sat' };
   }
-  // The pill follows the posted hours (weekends only: weekdays are not promised), not whether the van is actually trading today.
   function status(d) {
-    var t = sydneyParts(d), m = t.minutes;
-    if (!t.weekend) return { state: 'closed', text: 'Back Saturday, 7am' };
-    if (m >= OPEN && m < CLOSE) return { state: 'open', text: 'Open now, till 2pm' };
-    if (m < OPEN) return { state: 'closed', text: 'Opens at 7am' };
-    return { state: 'closed', text: t.sunday ? 'Back Saturday, 7am' : 'Back at 7am tomorrow' };
+    return sydneyParts(d).saturday ? { state: 'closed', text: 'Saturdays: at the markets' } : { state: 'closed', text: "Where's the van today?" };
   }
   function pill(doc) {
     var els = doc.querySelectorAll('[data-open]');
     if (!els.length) return;
-    function paint() { var s; try { s = status(new Date()); } catch (e) { return; } for (var i = 0; i < els.length; i++) { els[i].textContent = s.text; els[i].setAttribute('data-state', s.state); } }
-    paint(); setInterval(paint, 60000);
+    var s; try { s = status(new Date()); } catch (e) { return; }
+    for (var i = 0; i < els.length; i++) { if (els[i].getAttribute && els[i].getAttribute('data-today')) continue; els[i].textContent = s.text; els[i].setAttribute('data-state', s.state); }
   }
   // Each button label gets a span, so the label can drift a little against the button when it tilts.
   function wrap(doc) {
