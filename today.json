@@ -1,7 +1,7 @@
 {
   "date": "2026-11-28",
   "spot": "63A Myall St, Tea Gardens",
-  "hours": "Most days 7am to 2pm · Saturdays at the Fold and Faire markets",
+  "hours": "Most days 6:30am to 2pm · Saturdays at the Fold and Faire markets",
   "special": {
     "name": "",
     "price": null
@@ -18,12 +18,12 @@
   ],
   "usual": {
     "spot": "63A Myall St, Tea Gardens",
-    "hours": "Most days 7am to 2pm · Saturdays at the Fold and Faire markets"
+    "hours": "Most days 6:30am to 2pm · Saturdays at the Fold and Faire markets"
   },
   "days": {
     "0": {
       "spot": "63A Myall St, Tea Gardens",
-      "hours": "7am to 2pm"
+      "hours": "6:30am to 2pm"
     },
     "6": {
       "spot": "Fold and Faire markets",
