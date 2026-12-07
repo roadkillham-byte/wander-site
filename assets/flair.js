@@ -1,7 +1,7 @@
 /* Wander flair: the top-bar "open" pill and the depth on button hovers. No network, no tracking, nothing stored. */
 (function (root) {
   'use strict';
-  // Sam, 2 Dec 2026: the van is at 63A Myall St most days (any day he is not at GABC or an event) and at the Fold and Faire markets
+  // Sam, 2 Dec 2026: the van is at 63A Myall St most days (any day he is not at GABC or an event) and at the Folk and Faire markets
   // every Saturday. Weekdays vary, so the pill no longer counts down to posted hours: it names Saturday's market, and otherwise asks.
   // site.js replaces the text with today's spot when today.json is dated today, which is the only proof of where the van is.
   function sydneyParts(d) {
