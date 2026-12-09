@@ -35,7 +35,7 @@
     return "$" + Math.round(price / v.people).toLocaleString("en-AU") + " a head.";
   }
   // What the price is made of, split with the rate card itself (quote.js): quote(0, h) is the crew side, (h + 1) x $68.41 for the barista, van and
-  // set-up; the rest is drinks and bowls. Both parts are whole dollars and add back to the price exactly. Null for invalid input.
+  // set-up; the rest is drinks. Both parts are whole dollars and add back to the price exactly. Null for invalid input.
   function parts(people, hours) {
     const v = parse(people, hours), price = priceFor(people, hours);
     if (v === null || price === null) return null;
@@ -43,25 +43,24 @@
     return { people: v.people, hours: v.hours, price: price, crew: crew, cups: price - crew };
   }
   function money2(n) { return "$" + Number(n).toFixed(2); }
-  // The breakdown under the price. a: { bowl, drink, wage, minutes, drinks } as numbers (build.py reads them from menu.json and one sourced block).
+  // The breakdown under the price. a: { drink, wage, minutes, drinks } as numbers (build.py reads them from menu.json and one sourced block).
   // kind "office": what the morning is worth (every line shows its basis, and the team-time line is the only assumption).
   // kind "event": only where the price goes, with no worth figure (guests at a party are not on paid time).
   // Pure: build.py renders the JS-off copy by calling this same function, so the two can never drift apart.
   function valueData(people, hours, a, kind) {
     const p = parts(people, hours);
     if (p === null || !a) return null;
-    const bowl = Number(a.bowl), drink = Number(a.drink), wage = Number(a.wage), minutes = Number(a.minutes), drinks = Number(a.drinks);
-    if (![bowl, drink].every(function (n) { return isFinite(n) && n > 0; })) return null;
+    const drink = Number(a.drink), wage = Number(a.wage), minutes = Number(a.minutes), drinks = Number(a.drinks);
+    if (!(isFinite(drink) && drink > 0)) return null;
     if (kind === "event") {
       return { kind: "event", title: "Where your " + format(p.price) + " goes",
-        rows: [{ text: "Unlimited coffee, tea and hot chocolate, plus a breakfast bowl for all " + p.people, amount: p.cups },
+        rows: [{ text: "Unlimited coffee, tea and hot chocolate for all " + p.people, amount: p.cups },
                { text: "Barista, van and set-up: " + (p.hours + 1) + " hours (" + p.hours + " pouring, 1 set-up)", amount: p.crew }],
         total: { text: "Your price", amount: p.price }, foot: "All five guarantees, free babyccinos for under 12s included." };
     }
     if (![wage, minutes, drinks].every(function (n) { return isFinite(n) && n > 0; })) return null;
     const rows = [
       { text: "A barista and van for " + (p.hours + 1) + " hours (" + p.hours + " pouring, 1 set-up)", amount: p.crew },
-      { text: p.people + " breakfast bowls at " + money2(bowl), amount: Math.round(p.people * bowl) },
       { text: drinks + " drinks each at " + money2(drink) + " (yours are unlimited)", amount: Math.round(p.people * drinks * drink) },
       { text: p.people + " people not queuing at a café: " + minutes + " minutes each at " + money2(wage) + " an hour", amount: Math.round(p.people * minutes / 60 * wage) },
     ];
@@ -116,7 +115,7 @@
       priceEl.textContent = price === null ? "" : format(photoCost === null ? price : price + photoCost);
       if (noteEl) noteEl.textContent = price === null || photoCost === null ? "" : "with a " + v.hours + "-hour photographer (" + format(photoCost) + ")";
       if (headEl) headEl.textContent = v === null ? "" : headLine(v.people, v.hours);
-      if (valueEl) valueEl.innerHTML = v === null ? "" : valueHtml(v.people, v.hours, { bowl: attr(valueEl, "data-bowl"), drink: attr(valueEl, "data-drink"), wage: attr(valueEl, "data-wage"), minutes: attr(valueEl, "data-minutes"), drinks: attr(valueEl, "data-drinks") }, attr(valueEl, "data-kind") || "office");
+      if (valueEl) valueEl.innerHTML = v === null ? "" : valueHtml(v.people, v.hours, { drink: attr(valueEl, "data-drink"), wage: attr(valueEl, "data-wage"), minutes: attr(valueEl, "data-minutes"), drinks: attr(valueEl, "data-drinks") }, attr(valueEl, "data-kind") || "office");
       if (photoEl) { const pr = photoEl.querySelector("[data-photo-price]"), pp = v === null ? null : photoPrice(v.hours, attr(photoEl, "data-rate")); if (pr) pr.textContent = pp === null ? "" : "+" + format(pp); }
       if (timer) { clearTimeout(timer); timer = null; }
       if (!report || price === null || typeof onUse !== "function") return;

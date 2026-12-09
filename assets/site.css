@@ -43,6 +43,9 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
    .js (set in <head> before first paint) so the first frame is already the row; islands.js then adds data-live, the heading toggles
    and the collapse. Stacked (phones, or JS off) the Offices island comes first; the row keeps Events, Offices, Order. */
 .hero-hub{padding:24px 0 0}.hero-hub h1{font-size:clamp(40px,5.2vw,64px);max-width:20em;margin:10px auto 0}
+.promises{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;margin:14px 0 0;padding:0;font-size:19px;font-weight:700;color:var(--forest)}.promises li::before{content:"✓ ";color:var(--orange)}
+.hub-guarantees{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:center;gap:2px 28px;margin:10px auto 0;padding:0;font-size:17px;text-align:left}.hub-guarantees li{padding-left:24px;position:relative}.hub-guarantees li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
+.hero-hub .founding{display:inline-block;max-width:760px;margin:12px auto 0}
 .islands{display:flex;flex-direction:column;gap:22px;padding:14px 0 34px}
 .island-events{order:-1}#events{scroll-margin-top:120px}
 /* The where line is for a collapsed island only: open (or JS off) the island's own text already gives the address and hours. */
@@ -72,7 +75,6 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
 /* Hub Offices: the button and the no-charge line sit directly under the finder price, in the finder's own column. */
 .island-cta .btn{margin:14px 0 0}.island-nocharge{margin:8px 0 0;font-size:17px}
 /* The island's own button (below) shows only while Offices is collapsed; open (or JS off) the button under the finder is the one. */
-.island-events .island-go{display:none}.islands[data-live] .island-events:not([data-active]) .island-go{display:block}
 .founding{margin:10px 0;padding:10px 14px;font-size:17px;border:2px solid var(--orange);border-radius:16px 12px 18px 14px}.founding-left{display:inline-block;white-space:nowrap;font-weight:700;background:var(--cream);color:var(--forest);padding:0 9px;border-radius:999px}
 /* Price finder (hub and offices page). Colours follow the surrounding text. */
 .finder{margin:0;padding:14px 16px 12px;border-radius:20px 24px 18px 26px;background:color-mix(in srgb,currentColor 8%,transparent);border:1.5px solid color-mix(in srgb,currentColor 30%,transparent)}
@@ -89,11 +91,11 @@ html:not(.js) .finder-people,html:not(.js) .finder-hours{display:none}html:not(.
 @keyframes isle-in{from{opacity:0;transform:translateY(8px)}}
 @media (min-width:960px){
   .hero-hub{--hw:min(1080px,calc(100vw - 48px));width:var(--hw);margin-left:calc((100% - var(--hw))/2)}
-  .js .islands{--iw:min(1240px,calc(100vw - 48px));width:var(--iw);margin-left:calc((100% - var(--iw))/2);flex-direction:row;align-items:stretch;gap:20px;min-height:640px;padding-top:18px}
+  .js .islands{--iw:min(1240px,calc(100vw - 48px));width:var(--iw);margin-left:calc((100% - var(--iw))/2);flex-direction:row;align-items:stretch;gap:20px;min-height:380px;padding-top:18px}
   .js .islands .island{flex:1 1 0;min-width:0}.js .island-events{order:0}
   .islands[data-motion] .island{transition:flex-grow .65s cubic-bezier(.2,.8,.2,1),border-radius .65s cubic-bezier(.2,.8,.2,1),transform .45s ease,box-shadow .45s ease}
   .js .islands .island[data-active]{flex-grow:2.4;transform:translateY(-8px)}
-  .js .islands .island:not([data-active]){display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:96px 22px 32px;cursor:pointer}
+  .js .islands .island:not([data-active]){display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:44px 22px 32px;cursor:pointer}
   .js .islands .island:not([data-active]):hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:11px 14px 0 var(--forest-deep)}
   .js .islands .island-order:not([data-active]):hover{transform:translateY(-6px) rotate(.6deg)}
   .js .islands .island:not([data-active]) .island-go{margin-top:22px}
@@ -145,3 +147,7 @@ b,strong{color:var(--forest)}.island-events b,.island-events strong,.band b{colo
 .hero .btn+.btn{margin-left:10px}.cols+.btn,.cols+p{margin-top:18px}
 
 .convince{max-width:760px;margin:22px auto 8px;text-align:left}.convince .cols h3{margin-top:0}.convince-line{text-align:center;margin:18px 0 6px}.finder-photo-note{font-size:16px;color:var(--forest)}
+/* Phones: all three doors on the first screen (Sam, 7 Dec 2026): title and button only, nothing to open. */
+@media (max-width:640px){.hero-hub{padding-top:14px}.hero-hub h1{font-size:32px;margin-top:6px}.hero-hub .promises{display:block;margin-top:8px;font-size:16px;line-height:1.45}.hub-guarantees{grid-template-columns:1fr;font-size:15px;line-height:1.35;margin-top:8px}.hero-hub .founding{font-size:15px;padding:6px 10px;margin-top:8px}.islands{gap:12px;padding-top:12px}.islands .island{padding:12px 14px 14px;border-radius:22px 30px 24px 32px/24px 22px 30px 26px}.islands .island-tag,.islands .island-mark,.islands .island-line{display:none}.islands .island-toggle{padding:0}.islands .island-title{font-size:27px;margin:0}.islands .island .island-where{display:block;margin:4px 0 0;font-size:15px}.islands .island .island-go{margin:8px 0 0}.islands .island .btn{font-size:18px;padding:8px 22px}}
+/* The hub's own doors are the thumb buttons, so the sticky bar would only repeat one of them. */
+@media (max-width:640px){body:has(.hero-hub){padding-bottom:0}body:has(.hero-hub) .bar{display:none}}
