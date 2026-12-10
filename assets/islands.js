@@ -38,7 +38,7 @@
   }
 
   // The Founding hosts sentence in three parts (bold lead, body, "N places left" pill), shared wording with the static line
-  // build.py writes on /offices/ and /events/. null when no places are left.
+  // build.py writes on the hub. null when no places are left.
   function foundingParts(f) {
     if (!f || !Number.isInteger(f.left) || f.left < 1 || !Number.isInteger(f.total)) return null;
     return ["Founding hosts:", " our first " + f.total + " bookings get a bonus hour free, for a few photos and kind words we can share. ",
