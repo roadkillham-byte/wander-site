@@ -34,7 +34,7 @@
     if (v === null || price === null) return "";
     return "$" + Math.round(price / v.people).toLocaleString("en-AU") + " a head.";
   }
-  // What the price is made of, split with the rate card itself (quote.js): quote(0, h) is the crew side, (h + 1) x $68.41 for the barista, van and
+  // What the price is made of, split with the rate card itself (quote.js): quote(0, h) is the crew side, (h + 1) x the van hour for the barista, van and
   // set-up; the rest is drinks. Both parts are whole dollars and add back to the price exactly. Null for invalid input.
   function parts(people, hours) {
     const v = parse(people, hours), price = priceFor(people, hours);
