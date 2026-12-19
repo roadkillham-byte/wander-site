@@ -42,10 +42,11 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
 /* Islands hub. Without JS (no .js on <html>) the islands are stacked sections with everything visible. The row from 960px keys on
    .js (set in <head> before first paint) so the first frame is already the row; islands.js then adds data-live, the heading toggles
    and the collapse. Stacked (phones, or JS off) the Offices island comes first; the row keeps Events, Offices, Order. */
-.hero-hub{padding:24px 0 0}.hero-hub h1{font-size:clamp(40px,5.2vw,64px);max-width:20em;margin:10px auto 0}
+.hero-hub{padding:16px 0 0}.hero-hub h1{font-size:clamp(32px,3.6vw,46px);max-width:20em;margin:6px auto 0}
 .promises{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;margin:14px 0 0;padding:0;font-size:19px;font-weight:700;color:var(--forest)}.promises li::before{content:"✓ ";color:var(--orange)}
 .hub-guarantees{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:center;gap:2px 28px;margin:10px auto 0;padding:0;font-size:17px;text-align:left}.hub-guarantees li{padding-left:24px;position:relative}.hub-guarantees li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
-.hero-hub .founding{display:inline-block;max-width:760px;margin:12px auto 0}
+.why{text-align:center}.why .founding{display:inline-block;max-width:760px;margin:12px auto 0}
+.next-spots{max-width:760px;margin:0 auto;padding:4px 18px 18px;background:var(--paper);border:2px solid var(--sage);border-radius:26px 34px 28px 36px/30px 26px 34px 28px}.next-spots h2{margin:12px 0 6px;font-size:26px}.next-spots ul{list-style:none;margin:0;padding:0}.next-spots li{padding:6px 0;border-top:1px dashed var(--sage-tint)}.next-spots li b{display:inline-block;min-width:7.2em;color:var(--orange)}.next-spots p{margin:8px 0 0;font-size:17px}
 .islands{display:flex;flex-direction:column;gap:22px;padding:14px 0 34px}
 .island-events{order:-1}#events{scroll-margin-top:120px}
 /* The where line is for a collapsed island only: open (or JS off) the island's own text already gives the address and hours. */
@@ -148,7 +149,7 @@ b,strong{color:var(--forest)}.island-events b,.island-events strong,.band b{colo
 
 .convince{max-width:760px;margin:22px auto 8px;text-align:left}.convince .cols h3{margin-top:0}.convince-line{text-align:center;margin:18px 0 6px}.finder-photo-note{font-size:16px;color:var(--forest)}
 /* Phones: all three doors on the first screen (Sam, 7 Dec 2026): title and button only, nothing to open. */
-@media (max-width:640px){.hero-hub{padding-top:14px}.hero-hub h1{font-size:32px;margin-top:6px}.hero-hub .promises{display:block;margin-top:8px;font-size:16px;line-height:1.45}.hub-guarantees{grid-template-columns:1fr;font-size:15px;line-height:1.35;margin-top:8px}.hero-hub .founding{font-size:15px;padding:6px 10px;margin-top:8px}.islands{gap:12px;padding-top:12px}.islands .island{padding:12px 14px 14px;border-radius:22px 30px 24px 32px/24px 22px 30px 26px}.islands .island-tag,.islands .island-mark,.islands .island-line{display:none}.islands .island-toggle{padding:0}.islands .island-title{font-size:27px;margin:0}.islands .island .island-where{display:block;margin:4px 0 0;font-size:15px}.islands .island .island-go{margin:8px 0 0}.islands .island .btn{font-size:18px;padding:8px 22px}}
+@media (max-width:640px){.hero-hub{padding-top:14px}.why .promises{display:block;margin-top:8px;font-size:16px;line-height:1.45}.hub-guarantees{grid-template-columns:1fr;font-size:15px;line-height:1.35;margin-top:8px}.why .founding{font-size:15px;padding:6px 10px;margin-top:8px}.hero-hub{padding-top:10px}.hero-hub .kicker{font-size:14px}.hero-hub h1{font-size:26px;margin-top:4px}.next-spots{font-size:17px}.next-spots li b{display:block;min-width:0}.islands{gap:12px;padding-top:12px}.islands .island{padding:12px 14px 14px;border-radius:22px 30px 24px 32px/24px 22px 30px 26px}.islands .island-tag,.islands .island-mark,.islands .island-line{display:none}.islands .island-toggle{padding:0}.islands .island-title{font-size:27px;margin:0}.islands .island .island-where{display:block;margin:4px 0 0;font-size:15px}.islands .island .island-go{margin:8px 0 0}.islands .island .btn{font-size:18px;padding:8px 22px}}
 /* The hub's own doors are the thumb buttons, so the sticky bar would only repeat one of them. */
 @media (max-width:640px){body:has(.hero-hub){padding-bottom:0}body:has(.hero-hub) .bar{display:none}}
 /* Six nav links on one line on a phone (16 Dec 2026, when Holidays joined). */

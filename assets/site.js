@@ -106,7 +106,23 @@ function namedEvent(name, d) {
     default: return null;
   }
 }
-var WanderSite = { namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase };
+// The days from `today` (YYYY-MM-DD, Sydney) over the next `span` days when the van is somewhere other than its usual spot, as
+// [{date, label, spot, hours}]: a dated entry in t.events wins (the first one, as the 05:30 timer does), else the weekday's t.days entry
+// when it differs from t.usual. Pure, so it is tested without a page.
+var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function comingDays(t, today, span) {
+  var out = [], ev = (t && t.events) || [], days = (t && t.days) || {}, usual = (t && t.usual && t.usual.spot) || '';
+  var p = String(today).split('-').map(Number), at = Date.UTC(p[0], p[1] - 1, p[2]);
+  for (var i = 0; i < (span || 60) && p.length === 3 && !isNaN(at); i++) {
+    var dt = new Date(at + i * 864e5), iso = dt.toISOString().slice(0, 10), wd = dt.getUTCDay();
+    var e = ev.filter(function (x) { return x && x.date === iso && (x.spot || x.name); })[0];
+    var w = e ? { spot: e.spot || [e.name, e.where].filter(Boolean).join(', '), hours: e.hours || '' } : days[String(wd)];
+    if (!w || !w.spot || (!e && w.spot === usual)) continue;
+    out.push({ date: iso, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DOW[wd] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()], spot: w.spot, hours: w.hours || '' });
+  }
+  return out;
+}
+var WanderSite = { namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays };
 if (typeof module === 'object' && module.exports) module.exports = WanderSite;
 if (typeof window !== 'undefined') (function () {
   // A privacy signal (Do Not Track or Global Privacy Control) means nothing is sent and nothing is stored: no storage handle at all.
@@ -269,10 +285,21 @@ if (typeof window !== 'undefined') (function () {
     var txt = (fresh ? 'Today: ' : 'Usually: ') + where.spot + (where.hours ? ' · ' + where.hours : '') + (fresh && s.name ? ' · Special: ' + s.name + (s.price ? ' $' + s.price : '') : '') + (fresh && t.note ? ' · ' + t.note : '');
     // A data-fresh-only strip (the hub's Order island) shows only today's real news; its stale fallback would repeat the island's text.
     strips.forEach(function (el) { if (!fresh && el.hasAttribute && el.hasAttribute('data-fresh-only')) return; el.textContent = txt; el.hidden = false; });
-    // The top-bar pill names today's spot once today.json proves the day (the part before the first comma keeps it short).
-    if (fresh) Array.prototype.forEach.call(document.querySelectorAll('[data-open]') || [], function (el) { el.textContent = 'Today: ' + String(t.spot).split(',')[0]; el.setAttribute('data-state', 'open'); el.setAttribute('data-today', '1'); });
-    var ev = document.getElementById('events'), up = (t.events || []).filter(function (e) { return e.date >= d; });
-    if (ev && up.length) { var ul = document.createElement('ul'); up.forEach(function (e) { var li = document.createElement('li'); li.textContent = e.date + ': ' + e.name + ', ' + e.where; ul.appendChild(li); }); var h = document.createElement('h2'); h.textContent = 'Coming up'; ev.appendChild(h); ev.appendChild(ul); }
+    // The top-bar pill names today's spot once today.json proves the day (the part before the first comma keeps it short). Links only:
+    // islands.js marks the open islands section data-open too, and matching it wiped all three islands on a fresh day (fixed 19 Dec 2026).
+    if (fresh) Array.prototype.forEach.call(document.querySelectorAll('a[data-open]') || [], function (el) { el.textContent = 'Today: ' + String(t.spot).split(',')[0]; el.setAttribute('data-state', 'open'); el.setAttribute('data-today', '1'); });
+    // "Where to find us next": each [data-coming] list shows the next N days that are not the usual spot (a dated event, or a weekday
+    // with its own entry in t.days, such as Saturday's markets), N from the attribute ("all" = every day in the next 60).
+    var coming = document.querySelectorAll('[data-coming]');
+    if (coming.length) {
+      var days = comingDays(t, d, 60);
+      Array.prototype.forEach.call(coming, function (box) {
+        var n = box.getAttribute('data-coming') === 'all' ? days.length : parseInt(box.getAttribute('data-coming'), 10) || 4, ul = box.querySelector('ul');
+        if (!ul || !days.length) return;
+        days.slice(0, n).forEach(function (x) { var li = document.createElement('li'), b = document.createElement('b'); b.textContent = x.label; li.appendChild(b); li.appendChild(document.createTextNode(' ' + x.spot + (x.hours ? ' · ' + x.hours : ''))); ul.appendChild(li); });
+        box.hidden = false;
+      });
+    }
   }).catch(function () {});
   // Optional loaders: only when an ID is set and Do Not Track / Global Privacy Control is off.
   var dnt = quiet;
