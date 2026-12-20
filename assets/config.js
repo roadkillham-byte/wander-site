@@ -11,7 +11,9 @@ window.WANDER_LINKS = {
   book: "https://roadkillham-byte.github.io/wander-booking/",
   call: "tel:+61492801058",
   whatsapp: "https://wa.me/61492801058",
-  refer: "https://wandercoffee.com.au/refer/"
+  refer: "https://wandercoffee.com.au/refer/",
+  // The private feedback form (the open wandermcco copy of "Tell Us How We Did", 20 Dec 2026). Square receipts link /q/receipt/.
+  feedback: "https://docs.google.com/forms/d/e/1FAIpQLSdvz47z1KnQwkx7DQgQzeyt6FMi6gPNQFWoDRoAicwwmeStew/viewform"
 };
 // Each of these is inert while empty (Sam sets them; the Pixel and GA4 also need the privacy notice updated first, decision D4).
 window.CF_BEACON_TOKEN = "";
