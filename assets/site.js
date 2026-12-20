@@ -279,7 +279,12 @@ if (typeof window !== 'undefined') (function () {
   }
   var strips = document.querySelectorAll('#today-strip');
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
-    var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d, s = t.special || {};
+    var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d;
+    // A dated booking in t.events is known in advance, so it shows as today's spot even when the 05:30 laptop job has not run
+    // (laptop off or asleep). Sam's own same-day edit (the file dated today) still wins.
+    var booked = fresh ? null : (t.events || []).filter(function (e) { return e && e.date === d && (e.spot || e.name); })[0];
+    if (booked) { t = { date: d, spot: booked.spot || [booked.name, booked.where].filter(Boolean).join(', '), hours: booked.hours || '', special: {}, note: '', usual: t.usual, days: t.days, events: t.events }; fresh = true; }
+    var s = t.special || {};
     // A stale file shows the usual pattern (t.usual), so a one-off spot such as an event never lingers as "Usually:".
     var where = !fresh && t.usual && t.usual.spot ? t.usual : t;
     var txt = (fresh ? 'Today: ' : 'Usually: ') + where.spot + (where.hours ? ' · ' + where.hours : '') + (fresh && s.name ? ' · Special: ' + s.name + (s.price ? ' $' + s.price : '') : '') + (fresh && t.note ? ' · ' + t.note : '');
