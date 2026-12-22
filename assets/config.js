@@ -20,6 +20,8 @@ window.CF_BEACON_TOKEN = "";
 window.META_PIXEL_ID = "";
 window.GA4_ID = "";
 window.WANDER_REVIEW_URL = "";
+// Gear shop (docs/gear-shop). The /gear/ page and its tab exist only while this is set. Keep on one line.
+window.WANDER_SHOP_URL = "https://script.google.com/macros/s/AKfycbxwYZrV4dwdgNpur8OI0YRWjD6XTauSt-sG0aGwk3oMbALp1pvF4VOWnlWLyMnHzC_H/exec";
 // The review QR (/q/review/) exists only while WANDER_REVIEW_URL is set; build.py reads that line, so keep it on one line.
 if (window.WANDER_REVIEW_URL) window.WANDER_LINKS.review = window.WANDER_REVIEW_URL;
 // Founding hosts: a bonus hour on the first TOTAL bookings, in return for photos and a few kind words we can share (never tied to a review). Add 1 to TAKEN per confirmed
