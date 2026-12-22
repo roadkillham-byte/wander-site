@@ -127,6 +127,7 @@ function spotMap(t, today) {
   var spot = String((t && t.spot) || '');
   if (!spot || /63A Myall/i.test(spot)) return null;
   if (/private/i.test(spot)) return '';
+  if (/Folk and Fai?re/i.test(spot)) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Folk and Fare Providores, 2/24 Wanya Rd, Tea Gardens NSW');
   var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }
@@ -304,6 +305,8 @@ if (typeof window !== 'undefined') (function () {
     // The top-bar pill names today's spot once today.json proves the day (the part before the first comma keeps it short). Links only:
     // islands.js marks the open islands section data-open too, and matching it wiped all three islands on a fresh day (fixed 19 Dec 2026).
     if (fresh) Array.prototype.forEach.call(document.querySelectorAll('a[data-open]') || [], function (el) { el.textContent = 'Today: ' + String(t.spot).split(',')[0]; el.setAttribute('data-state', 'open'); el.setAttribute('data-today', '1'); });
+    // The closed Order island names today's pickup spot, not the usual one.
+    if (fresh) Array.prototype.forEach.call(document.querySelectorAll('.island-order .island-where') || [], function (el) { el.textContent = 'Today: ' + t.spot + (t.hours ? ' · ' + t.hours : ''); });
     // Directions follow the van: away from the usual spot they open today's place, and on a private booking they are hidden.
     var map = fresh ? spotMap(t, d) : null;
     if (map !== null) Array.prototype.forEach.call(document.querySelectorAll('a[data-door="directions"]') || [], function (a) { if (map) a.href = map; else a.hidden = true; });
