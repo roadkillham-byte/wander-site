@@ -57,7 +57,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-of
 .island-events{--ring:var(--orange);color:var(--cream);background:repeating-radial-gradient(ellipse 120% 75% at 78% 0%,#0000 0 30px,#f2ebe21a 30px 32px),var(--forest);box-shadow:9px 10px 0 var(--orange)}
 .island-order{color:var(--forest-deep);background:repeating-radial-gradient(ellipse 130% 90% at 86% 8%,#0000 0 24px,#0e2f2622 24px 26px),var(--orange)}
 .island-head{margin:0;font:inherit;color:inherit}
-.island-tag{display:inline-block;font-size:17px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:5px 12px 4px;border-radius:999px;background:#ffffff70}.island-events .island-tag{background:#f2ebe221}
+.island-tag{display:inline-block;font-size:17px;font-weight:700;padding:5px 12px 4px;border-radius:999px;background:#ffffff70}.island-events .island-tag{background:#f2ebe221}
 .island-title{display:block;font:clamp(42px,4.4vw,60px)/1 var(--font);margin:14px auto 10px;max-width:12em;text-wrap:balance}
 .island-toggle{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;position:relative;padding:0 46px;text-align:center;border-radius:18px}
 .island-mark{position:absolute;right:0;top:0;width:38px;height:38px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center}
