@@ -122,7 +122,15 @@ function comingDays(t, today, span) {
   }
   return out;
 }
-var WanderSite = { namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays };
+// The map link for today's spot: null keeps the page's own link (the usual address), '' means nowhere public to send people.
+function spotMap(t, today) {
+  var spot = String((t && t.spot) || '');
+  if (!spot || /63A Myall/i.test(spot)) return null;
+  if (/private/i.test(spot)) return '';
+  var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
+}
+var WanderSite = { spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays };
 if (typeof module === 'object' && module.exports) module.exports = WanderSite;
 if (typeof window !== 'undefined') (function () {
   // A privacy signal (Do Not Track or Global Privacy Control) means nothing is sent and nothing is stored: no storage handle at all.
@@ -277,6 +285,9 @@ if (typeof window !== 'undefined') (function () {
       if (dest) setTimeout(function () { location.replace(tagged(dest)); }, 120);
     } catch (e) {}
   }
+  // The thumb bar repeats the hero's buttons, so it only shows once those have scrolled away.
+  var bar = document.querySelector && document.querySelector('.bar'), heroBtn = bar && document.querySelector('.hero .btn');
+  if (heroBtn && window.IntersectionObserver) new IntersectionObserver(function (es) { bar.style.display = es[es.length - 1].isIntersecting ? 'none' : ''; }).observe(heroBtn);
   var strips = document.querySelectorAll('#today-strip');
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
     var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d;
@@ -293,6 +304,9 @@ if (typeof window !== 'undefined') (function () {
     // The top-bar pill names today's spot once today.json proves the day (the part before the first comma keeps it short). Links only:
     // islands.js marks the open islands section data-open too, and matching it wiped all three islands on a fresh day (fixed 19 Dec 2026).
     if (fresh) Array.prototype.forEach.call(document.querySelectorAll('a[data-open]') || [], function (el) { el.textContent = 'Today: ' + String(t.spot).split(',')[0]; el.setAttribute('data-state', 'open'); el.setAttribute('data-today', '1'); });
+    // Directions follow the van: away from the usual spot they open today's place, and on a private booking they are hidden.
+    var map = fresh ? spotMap(t, d) : null;
+    if (map !== null) Array.prototype.forEach.call(document.querySelectorAll('a[data-door="directions"]') || [], function (a) { if (map) a.href = map; else a.hidden = true; });
     // "Where to find us next": each [data-coming] list shows the next N days that are not the usual spot (a dated event, or a weekday
     // with its own entry in t.days, such as Saturday's markets), N from the attribute ("all" = every day in the next 60).
     var coming = document.querySelectorAll('[data-coming]');
@@ -301,7 +315,10 @@ if (typeof window !== 'undefined') (function () {
       Array.prototype.forEach.call(coming, function (box) {
         var n = box.getAttribute('data-coming') === 'all' ? days.length : parseInt(box.getAttribute('data-coming'), 10) || 4, ul = box.querySelector('ul');
         if (!ul || !days.length) return;
-        days.slice(0, n).forEach(function (x) { var li = document.createElement('li'), b = document.createElement('b'); b.textContent = x.label; li.appendChild(b); li.appendChild(document.createTextNode(' ' + x.spot + (x.hours ? ' · ' + x.hours : ''))); ul.appendChild(li); });
+        // Under a strip that already says today, the list starts tomorrow. The whole-season list (/today/) folds everything past the first week.
+        var all = box.getAttribute('data-coming') === 'all', said = Array.prototype.some.call(strips, function (el) { return el.hasAttribute && !el.hasAttribute('data-fresh-only'); }), list = said ? days.filter(function (x) { return x.date !== d; }) : days, more = null;
+        if (!list.length) return;
+        list.slice(0, n).forEach(function (x, i) { if (all && i === 7) { var det = document.createElement('details'), sum = document.createElement('summary'); sum.textContent = 'More dates'; more = document.createElement('ul'); det.appendChild(sum); det.appendChild(more); box.appendChild(det); } var li = document.createElement('li'), b = document.createElement('b'); b.textContent = x.label; li.appendChild(b); li.appendChild(document.createTextNode(' ' + x.spot + (x.hours ? ' · ' + x.hours : ''))); (more || ul).appendChild(li); });
         box.hidden = false;
       });
     }
