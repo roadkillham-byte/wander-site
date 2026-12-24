@@ -227,12 +227,20 @@ if (typeof window !== 'undefined') (function () {
       box.value = '';
     });
   });
+  // A question opened by resting the mouse on it (vendor/play.js) is not a deliberate open, so it only counts once it is clicked.
+  document.addEventListener('click', function (e) {
+    var s = e.target && e.target.closest ? e.target.closest('summary') : null, d = s && s.parentNode;
+    if (d && d.open && d.hasAttribute('data-hover-open')) { d.removeAttribute('data-hover-open'); faqOpened(d); }
+  }, true);
   document.addEventListener('toggle', function (e) {
-    var d = e.target; if (!d || d.tagName !== 'DETAILS' || !d.open) return;
+    var d = e.target; if (!d || d.tagName !== 'DETAILS' || !d.open || (d.hasAttribute && d.hasAttribute('data-hover-open'))) return;
+    faqOpened(d);
+  }, true);
+  function faqOpened(d) {
     var idx = Array.prototype.indexOf.call(document.querySelectorAll('details'), d);
     if (idx < 0 || faqSeen[idx]) return; faqSeen[idx] = true;
     push('faq_open', { question: idx });
-  }, true);
+  }
   // Section views: an element marked data-view="name" reports once, when half of it has been on screen (the breakdown, the Office Club, the
   // photographer option). Only the name is reported. Interest in the photographer is reported when the box is ticked or cleared, with the hours.
   if (layer && layer.enabled && window.IntersectionObserver) {
