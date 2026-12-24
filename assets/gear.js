@@ -3,7 +3,7 @@
   const $ = (s) => document.querySelector(s), form = $('#gear'), say = $('#gear-status');
   const url = window.WANDER_SHOP_URL, money = (c) => '$' + (c / 100).toFixed(2);
   const qty = {};
-  let shop, card, wallet, later, pending = null, busy = false, monthly = null;   // monthly: { id, qty } while the buyer is setting up monthly beans
+  let shop, card, wallet, later, paying = false, pending = null, busy = false, monthly = null;   // monthly: { id, qty } while the buyer is setting up monthly beans
   const delivery = () => !monthly && !beans() && form.elements.get.value === 'delivery';
   const lines = () => monthly ? (monthly.qty ? [monthly] : []) : Object.keys(qty).filter((id) => qty[id] > 0).map((id) => ({ id, qty: qty[id] }));
   const item = (id) => shop.items.concat(shop.beans || []).find((i) => i.id === id);
@@ -14,7 +14,7 @@
   const total = () => lines().reduce((t, l) => t + l.qty * item(l.id).price, 0) + (delivery() ? fee() : 0);
   const tell = (m) => { say.textContent = m; };
   const ready = (on) => { $('#gear-pay').disabled = !on; };
-  const lock = (on) => { for (const i of form.querySelectorAll('input, select')) i.disabled = on; };
+  const lock = (on) => { for (const i of document.querySelectorAll('#gear input, #gear select, #gear-shelf button, #gear-summary button')) i.disabled = on; };
   // Attached before anything loads: the form must never submit natively (that would put the buyer's details in the URL).
   form.addEventListener('submit', (e) => { e.preventDefault(); if (card) pay(card); });
 
@@ -30,9 +30,18 @@
     for (const i of $('#gear-address').querySelectorAll('input')) i.required = delivery();
     $('#gear-checkout').hidden = !lines().length;
     $('#gear-pay').textContent = monthly ? 'Start monthly, ' + money(total()) + ' a month' : 'Pay ' + money(total());
-    const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price)]);
+    const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price), l.id]);
     rows.push(delivery() ? ['Delivery', money(fee())] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
-    $('#gear-summary').replaceChildren(...rows.map(([a, b]) => { const r = el('div'); r.append(el('span', a), el('span', b)); return r; }));
+    $('#gear-summary').replaceChildren(...rows.map(([a, b, id]) => {
+      const r = el('div'), name = el('span', a); r.append(name, el('span', b));
+      if (id) {
+        const x = el('button', 'Remove', 'gear-remove'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + item(id).name);
+        x.onclick = () => { if (monthly) monthly = null; else qty[id] = 0; render(); }; name.append(' ', x);
+      }
+      return r;
+    }));
+    for (const t of tiles) { const n = lines().filter((l) => t.ids.includes(l.id)).reduce((a, l) => a + l.qty, 0); t.tag.textContent = n ? n + ' in your order' : t.closed; t.tag.hidden = !t.tag.textContent; }
+    if (lines().length) startPaying();
     if (later) later.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
     if (wallet) wallet.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
   }
@@ -49,43 +58,58 @@
       return d;
     });
   }
-  function list() {
-    // Main products first, then add-ons (never ticked for the buyer).
-    for (const i of [...shop.items].sort((a, b) => !!content(a.id).addon - !!content(b.id).addon)) {
-      const c = content(i.id);
-      if (c.addon) {
-        const row = el('label', '', 'gear-addon'), tick = el('input'); tick.type = 'checkbox';
-        tick.onchange = () => { qty[i.id] = tick.checked ? 1 : 0; render(); };
-        row.append(tick, el('span', (c.pitch ? c.pitch + ': ' : '') + i.name), el('span', '+' + money(i.price), 'gear-price'));
-        $('#gear-addons').append(row); continue;
-      }
-      const card = el('article', '', 'gear-item'), buy = el('div', '', 'gear-buy'), pick = el('select');
-      pick.setAttribute('aria-label', 'How many ' + i.name);
-      for (let n = 0; n <= 5; n++) pick.append(new Option(n ? String(n) : 'None', n));
-      if (!(shop.beans || []).length && shop.items.filter((x) => !content(x.id).addon).length === 1) pick.value = qty[i.id] = 1;
-      pick.onchange = () => { qty[i.id] = Number(pick.value); render(); };
-      buy.append(el('span', money(i.price), 'gear-price'), pick);
-      card.append(photos(c), el('h2', i.name), el('p', c.intro || i.about), buy, ...more(c));
-      $('#gear-items').append(card);
+  // The shelf: one island per product (photo, name, price). Tapping it opens the rest in a pop-up, and adding closes it on to the order below.
+  const tiles = [];
+  function island({ ids, name, price, photo, closed = '', body }) {
+    const tile = el('button', '', 'gear-island'), sheet = el('dialog', '', 'gear-sheet'), shut = el('button', '×', 'gear-shut'), tag = el('span', closed, 'gear-tag');
+    tile.type = shut.type = 'button'; tile.setAttribute('aria-haspopup', 'dialog'); shut.setAttribute('aria-label', 'Close'); sheet.setAttribute('aria-label', name); tag.hidden = !closed;
+    if (photo) { const img = el('img'); img.src = photo; img.alt = ''; img.width = img.height = 720; tile.append(img); }
+    tile.append(tag, el('span', name, 'gear-name'), el('span', price, 'gear-price'));
+    sheet.append(shut, body);
+    tile.onclick = () => sheet.showModal(); shut.onclick = () => sheet.close();
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });   // a tap outside the pop-up
+    $('#gear-shelf').append(tile, sheet); tiles.push({ ids, tag, closed }); return sheet;
+  }
+  const added = (sheet) => { render(); sheet.close(); if (lines().length) $('#gear-checkout').scrollIntoView({ block: 'start' }); };
+
+  function gearIsland(i, addons) {
+    const c = content(i.id), body = el('div', '', 'gear-item'), pick = el('select'), buy = el('div', '', 'gear-buy'), add = el('button', 'Add to order', 'btn'), ticks = [];
+    pick.setAttribute('aria-label', 'How many ' + i.name); add.type = 'button';
+    for (let n = 0; n <= 5; n++) pick.append(new Option(n ? String(n) : 'None', n));
+    pick.value = 1; buy.append(el('span', money(i.price), 'gear-price'), pick);
+    body.append(photos(c), el('h2', i.name), el('p', c.intro || i.about), buy);
+    for (const a of addons) {   // never ticked for the buyer
+      const row = el('label', '', 'gear-addon'), tick = el('input'), pitch = content(a.id).pitch; tick.type = 'checkbox'; ticks.push([a.id, tick]);
+      row.append(tick, el('span', (pitch ? pitch + ': ' : '') + a.name), el('span', '+' + money(a.price), 'gear-price')); body.append(row);
     }
+    body.append(add, ...more(c));
+    const sheet = island({ ids: [i.id, ...addons.map((a) => a.id)], name: i.name, price: money(i.price), photo: ((c.photos || [])[0] || [])[0], body });
+    add.onclick = () => { monthly = null; qty[i.id] = Number(pick.value); for (const [id, t] of ticks) qty[id] = t.checked ? 1 : 0; added(sheet); };
   }
 
-  // The beans card is on the page already (closed). While the shop sends beans, it takes orders: one-off bags join the cart, monthly is its own order.
-  function openBeans() {
-    const box = $('#beans'), one = (shop.beans || []).find((b) => !b.monthly), month = (shop.beans || []).find((b) => b.monthly);
-    if (!box || !one || !month) return;
-    const row = (text, b, each, set) => {
-      const r = el('label', '', 'gear-buy'), n = el('input'); n.type = 'number'; n.min = 0; n.step = 1; n.value = 0; n.inputMode = 'numeric'; n.className = 'gear-bags';
-      n.setAttribute('aria-label', text + ', how many bags');
-      n.oninput = () => { set(Math.max(0, Math.floor(Number(n.value)) || 0)); render(); };
-      r.append(el('span', text), el('span', money(b.price) + each, 'gear-price'), n); return [r, n];
+  // The beans card is on the page already (closed). While the shop sends beans it takes orders: one-off bags join the cart, monthly is its own order.
+  function beansIsland() {
+    const box = $('#beans'); if (!box) return;
+    const one = shop && (shop.beans || []).find((b) => !b.monthly), month = shop && (shop.beans || []).find((b) => b.monthly), open = one && month;
+    const sheet = island({ ids: open ? [one.id, month.id] : [], name: box.querySelector('h2').textContent, price: open ? 'From ' + money(month.price) + ' a bag' : box.dataset.price,
+      photo: box.querySelector('img').getAttribute('src'), closed: open ? '' : box.dataset.tag, body: box });
+    if (window.location.hash === '#beans') sheet.showModal();
+    if (!open) return;
+    const row = (text, b, label, set) => {
+      const r = el('div', '', 'gear-bean'), l = el('label', '', 'gear-buy'), n = el('input'), go = el('button', label, 'btn'); go.type = 'button';
+      n.type = 'number'; n.min = 1; n.step = 1; n.value = 1; n.inputMode = 'numeric'; n.className = 'gear-bags'; n.setAttribute('aria-label', text + ', how many bags');
+      go.onclick = () => { const bags = Math.floor(Number(n.value)); if (!(bags >= 1)) { n.value = 1; return n.focus(); } set(bags); added(sheet); };
+      l.append(el('span', text), el('span', money(b.price) + ' a bag', 'gear-price'), n); r.append(l, go); return r;
     };
-    const [a, an] = row('One-off', one, ' a bag', (n) => { qty[one.id] = n; if (n) { monthly = null; mn.value = 0; } });
-    const [m, mn] = row('Every month, ' + Math.round(100 - 100 * month.price / one.price) + '% off', month, ' a bag', (n) => { monthly = n ? { id: month.id, qty: n } : null; if (n) { qty[one.id] = 0; an.value = 0; } });
     for (const old of box.querySelectorAll('div.gear-buy')) old.remove();   // the closed card's prices: Square's replace them
-    box.querySelector('.gear-order').replaceChildren(a, m, el('p', 'Type how many bags you want: there is no limit. Monthly beans are their own order, so buy any gear separately. Pick up at the van.'));
-    $('#gear-items').append(box);
-    const link = $('a[href="#beans"]'); if (link) link.textContent = 'The beans are here too.';
+    box.querySelector('.gear-order').replaceChildren(
+      row('One-off', one, 'Add to order', (n) => { monthly = null; qty[one.id] = n; }),
+      row('Every month, ' + Math.round(100 - 100 * month.price / one.price) + '% off', month, 'Get it monthly', (n) => { monthly = { id: month.id, qty: n }; }),
+      el('p', 'Type how many bags you want: there is no limit. Monthly is its own order, so buy anything else separately. Pick up at the van.'));
+  }
+  function list() {
+    const addons = shop.items.filter((i) => content(i.id).addon);
+    shop.items.filter((i) => !content(i.id).addon).forEach((i, n) => gearIsland(i, n ? [] : addons));
   }
   // From the link in the monthly email: a button, never an automatic stop, so a mail scanner opening the link changes nothing.
   function stopPanel() {
@@ -99,6 +123,37 @@
     };
   }
 
+  // Square's card box loads with the first thing added: it can't size itself inside a hidden checkout.
+  function startPaying() {
+    if (paying) return; paying = true;
+    const sdk = document.createElement('script');
+    sdk.src = window.WANDER_SQUARE_SDK || (shop.sandbox ? 'https://sandbox.web.squarecdn.com/v1/square.js' : 'https://web.squarecdn.com/v1/square.js');
+    sdk.onerror = () => tell("Payment didn't load. Please reload the page.");
+    sdk.onload = async () => {
+      const payments = window.Square.payments(shop.appId, shop.locationId);
+      card = await payments.card(); await card.attach('#gear-card');
+      ready(true);
+      wallet = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', requestShippingContact: true,
+        total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
+      try {
+        const request = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
+        const after = await payments.afterpayClearpay(request);
+        await after.attach('#gear-afterpay');
+        later = request; $('#gear-later').hidden = !!monthly;
+        $('#gear-afterpay').addEventListener('click', (e) => { e.preventDefault(); if (lines().length && form.reportValidity()) pay(after); });
+      } catch (e) { /* Afterpay not switched on for this account, device or amount */ }
+      for (const [make, id] of [['applePay', '#gear-apple'], ['googlePay', '#gear-google']]) {
+        try {
+          const w = await payments[make](wallet), box = $(id);
+          if (make === 'googlePay') await w.attach(id);
+          box.hidden = false;
+          box.onclick = (e) => { e.preventDefault(); if (lines().length) pay(w); };
+        } catch (e) { /* this device has no such wallet */ }
+      }
+    };
+    document.head.append(sdk);
+  }
+
   async function send() {
     busy = true; ready(false); lock(true); tell('Paying…');
     let r;
@@ -106,7 +161,7 @@
     busy = false; ready(true);
     lock(r.error === 'retry');   // unknown outcome: stay locked so an edit can't start a second charge
     if (r.ok) {
-      form.hidden = true; const done = $('#gear-done'); done.hidden = false;
+      form.hidden = $('#gear-shelf').hidden = true; const done = $('#gear-done'); done.hidden = false;
       if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
       done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and we tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: we order it in and tell you when it is ready.';
       done.scrollIntoView(); return;
@@ -140,35 +195,8 @@
 
   stopPanel();
   try { shop = await (await fetch(url)).json(); } catch (e) { shop = null; }
-  if (!shop || !shop.ok || !shop.items.length) return tell('The gear shelf is being restocked. Ask us at the van!');
-  list(); openBeans(); ready(false); form.hidden = false; tell(''); render();
+  if (!shop || !shop.ok || !shop.items.length) { beansIsland(); return tell('The rest of the shelf is being restocked. Ask us at the van!'); }
+  list(); beansIsland(); ready(false); form.hidden = false; tell(''); render();
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
-
-  const sdk = document.createElement('script');
-  sdk.src = window.WANDER_SQUARE_SDK || (shop.sandbox ? 'https://sandbox.web.squarecdn.com/v1/square.js' : 'https://web.squarecdn.com/v1/square.js');
-  sdk.onerror = () => tell("Payment didn't load. Please reload the page.");
-  sdk.onload = async () => {
-    const payments = window.Square.payments(shop.appId, shop.locationId);
-    card = await payments.card(); await card.attach('#gear-card');
-    ready(true);
-    wallet = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', requestShippingContact: true,
-      total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
-    try {
-      const request = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
-      const after = await payments.afterpayClearpay(request);
-      await after.attach('#gear-afterpay');
-      later = request; $('#gear-later').hidden = !!monthly;
-      $('#gear-afterpay').addEventListener('click', (e) => { e.preventDefault(); if (lines().length && form.reportValidity()) pay(after); });
-    } catch (e) { /* Afterpay not switched on for this account, device or amount */ }
-    for (const [make, id] of [['applePay', '#gear-apple'], ['googlePay', '#gear-google']]) {
-      try {
-        const w = await payments[make](wallet), box = $(id);
-        if (make === 'googlePay') await w.attach(id);
-        box.hidden = false;
-        box.onclick = (e) => { e.preventDefault(); if (lines().length) pay(w); };
-      } catch (e) { /* this device has no such wallet */ }
-    }
-  };
-  document.head.append(sdk);
 })();
