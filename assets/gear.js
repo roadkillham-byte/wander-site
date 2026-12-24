@@ -43,7 +43,7 @@
       }
       return r;
     }));
-    for (const t of tiles) { const n = lines().filter((l) => t.ids.includes(l.id)).reduce((a, l) => a + l.qty, 0); t.tag.textContent = n ? n + ' in your order' : t.closed; t.tag.hidden = !t.tag.textContent; }
+    for (const t of tiles) { const n = lines().filter((l) => t.ids.includes(l.id)).reduce((a, l) => a + l.qty, 0); t.tag.textContent = n ? n + ' in your order' : t.closed === SOON ? '' : t.closed; t.tag.hidden = !t.tag.textContent; }
     if (lines().length) startPaying();
     if (later) later.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
     if (wallet) wallet.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
@@ -51,7 +51,7 @@
   function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function photos(c) {
     const box = el('div', '', 'gear-photos');
-    for (const [src, alt] of c.photos || []) { const img = el('img'); img.src = src; img.alt = alt; img.width = img.height = 720; box.append(img); }
+    for (const [src, alt] of c.photos || []) { const img = el('img'); img.src = src; img.alt = alt; img.width = img.height = 720; img.loading = 'lazy'; box.append(img); }   // loads when the pop-up opens
     return box;
   }
   function more(c) {
@@ -62,16 +62,22 @@
     });
   }
   // The shelf: one island per product (photo, name, price). Tapping it opens the rest in a pop-up, and adding closes it on to the order below.
-  const tiles = [];
-  function island({ ids, name, price, photo, closed = '', body }) {
+  const tiles = [], SOON = 'Coming soon';
+  const small = (src) => src.replace(/\.webp$/, '-sm.webp');   // 400 px copies beside each photo
+  function island({ ids, name, price, photo, closed = '', body, review }) {
     const tile = el('button', '', 'gear-island'), sheet = el('dialog', '', 'gear-sheet'), shut = el('button', '×', 'gear-shut'), tag = el('span', closed, 'gear-tag');
     tile.type = shut.type = 'button'; tile.setAttribute('aria-haspopup', 'dialog'); shut.setAttribute('aria-label', 'Close'); sheet.setAttribute('aria-label', name); tag.hidden = !closed;
-    if (photo) { const img = el('img'); img.src = photo; img.alt = ''; img.width = img.height = 720; tile.append(img); }
+    if (photo) { const img = el('img'); img.src = small(photo); img.alt = ''; img.width = img.height = 400; tile.append(img); }
     tile.append(tag, el('span', name, 'gear-name'), el('span', price, 'gear-price'));
-    sheet.append(shut, body);
+    const said = review ? reviewsOf(review) : [];
+    if (said.length) tile.append(el('span', '★ ' + average(said) + ' (' + said.length + ')', 'gear-stars'));
+    if (review) { const old = body.querySelector('.gear-reviews'); if (old) old.remove(); body.append(reviewBox(review, name, said)); }
+    sheet.append(shut, body); sheet.addEventListener('close', () => { if (waiting) refresh(waiting); });
     tile.onclick = () => sheet.showModal(); shut.onclick = () => sheet.close();
     sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });   // a tap outside the pop-up
-    $('#gear-shelf').append(tile, sheet); tiles.push({ ids, tag, closed }); return sheet;
+    const soon = closed === SOON; if (soon) tag.hidden = true;   // its shelf already says so
+    (soon ? $('#gear-soon .gear-shelf') : $('#gear-shelf')).append(tile, sheet); if (first && window.WANDER_TAP === name) sheet.showModal();   // tapped before this script was ready
+    tiles.push({ ids, tag, closed }); return sheet;
   }
   const added = (sheet) => { render(); sheet.close(); if (lines().length) $('#gear-checkout').scrollIntoView({ block: 'start' }); };
 
@@ -86,32 +92,84 @@
       row.append(tick, el('span', (pitch ? pitch + ': ' : '') + a.name), el('span', '+' + money(a.price), 'gear-price')); body.append(row);
     }
     body.append(add, ...more(c));
-    const sheet = island({ ids: [i.id, ...addons.map((a) => a.id)], name: i.name, price: money(i.price), photo: ((c.photos || [])[0] || [])[0], body });
+    const sheet = island({ ids: [i.id, ...addons.map((a) => a.id)], name: i.name, price: money(i.price), photo: ((c.photos || [])[0] || [])[0], body, review: c.review });
     add.onclick = () => { monthly = null; qty[i.id] = Number(pick.value); for (const [id, t] of ticks) qty[id] = t.checked ? 1 : 0; added(sheet); };
   }
 
   // The beans card is on the page already (closed). While the shop sends beans it takes orders: one-off bags join the cart, monthly is its own order.
   function cardIslands() {
-    beansIsland(); lessonIsland();
-    for (const box of document.querySelectorAll('article.gear-item[data-tag]:not(#beans):not(#lesson)')) {   // coming soon: nothing to order yet
+    // What you can have today comes first; build.py draws the same order into the page.
+    const boxes = [...document.querySelectorAll('article.gear-item[data-tag]:not(#beans):not(#lesson)')], ready = (b) => b.dataset.tag !== SOON;
+    lessonIsland(); boxes.filter(ready).forEach(card); beansIsland(); boxes.filter((b) => !ready(b)).forEach(card);
+    function card(box) {   // nothing to order here: a gift card is sold on Square's own page, the rest aren't in yet
       const sheet = island({ ids: [], name: box.querySelector('h2').textContent, price: box.dataset.price, photo: box.querySelector('img').getAttribute('src'), closed: box.dataset.tag, body: box });
-      if (window.location.hash === '#' + box.id) sheet.showModal();
+      if (first && window.location.hash === '#' + box.id) sheet.showModal();
     }
+  }
+  // What a card says while it's closed, kept so it can come back.
+  const closedBox = new Map();
+  function orderBox(box, open) {
+    const o = box.querySelector('.gear-order'); if (!closedBox.has(box)) closedBox.set(box, [...o.childNodes]);
+    if (!open) { o.replaceChildren(...closedBox.get(box)); for (const old of box.querySelectorAll(':scope > div.gear-buy')) old.hidden = false; }
+  }
+
+  // Reviews: what people wrote, and a form. Sam publishes each one from an email, so sending one never changes the page by itself.
+  const reviewsOf = (product) => ((shop && shop.reviews) || []).filter((v) => v.product === product);
+  const average = (all) => (all.reduce((t, v) => t + v.stars, 0) / all.length).toFixed(1).replace('.0', '');
+  const stars = (n) => { const e = el('span', '★'.repeat(n) + '☆'.repeat(5 - n), 'gear-stars'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', n + ' out of 5'); return e; };
+  function reviewBox(product, name, said) {
+    const box = el('section', '', 'gear-reviews'), open = el('button', 'Write a review', 'btn ghost'); open.type = 'button';
+    box.append(el('h3', said.length ? 'What people say: ' + average(said) + ' out of 5' : 'Reviews'));
+    if (!said.length) box.append(el('p', 'None yet. If you\'ve tried it, be the first!'));
+    for (const v of said) { const b = el('blockquote'), who = el('p', v.name + (v.friend ? ', a friend of Wander' : '') + ' ', 'gear-who'); who.append(stars(v.stars)); b.append(who, el('p', v.text)); box.append(b); }
+    open.onclick = () => { open.replaceWith(reviewForm(product, name)); const f = box.querySelector('select'); if (f) f.focus(); };
+    box.append(open); return box;
+  }
+  function reviewForm(product, name) {
+    const f = el('form', '', 'gear-review'), pick = el('select'), who = el('input'), words = el('textarea'), tried = el('input'), friend = el('input'), trap = el('input'), go = el('button', 'Send my review', 'btn'), note = el('p');
+    const field = (label, input, cls) => { const l = el('label', '', cls); if (input.type === 'checkbox') l.append(input, el('span', label)); else l.append(el('span', label), input); return l; };
+    pick.append(new Option('Pick your stars', ''), ...[5, 4, 3, 2, 1].map((n) => new Option('★'.repeat(n) + ' ' + n, n))); pick.required = who.required = words.required = tried.required = true;
+    who.maxLength = 30; who.autocomplete = 'given-name'; words.maxLength = 600; words.rows = 4; tried.type = friend.type = 'checkbox'; go.type = 'submit'; note.setAttribute('role', 'status');
+    trap.tabIndex = -1; trap.autocomplete = 'off'; const hide = field('Leave this empty', trap, 'gear-trap'); hide.setAttribute('aria-hidden', 'true');
+    f.append(field('How was it?', pick), field('Your first name', who), field('What would you tell a friend?', words), field('I\'ve tried it myself', tried, 'gear-tick'), field('I\'m a friend or family of Wander', friend, 'gear-tick'), hide,
+      el('p', 'Your first name and words go on this page once I\'ve read them. I post the unhappy ones too.', 'gear-small'), go, note);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); go.disabled = true; note.textContent = 'Sending…'; let r;
+      try { r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ review: { product, stars: Number(pick.value), name: who.value, text: words.value, tried: tried.checked, friend: friend.checked, website: trap.value } }) })).json(); } catch (x) { r = {}; }
+      go.disabled = false;
+      if (!r.ok) { note.textContent = r.error === 'review' ? 'Please fill in every box, then send it again.' : "I couldn't get that just now. Please try again soon."; return; }
+      const thanks = el('p', 'Got it. I appreciate you! It goes up once I\'ve read it.'); thanks.setAttribute('role', 'status'); f.replaceWith(thanks);
+    };
+    return f;
+  }
+  // From the link in the email about a new review.
+  async function moderatePanel() {
+    const [, code] = window.location.hash.match(/^#review=(.+)$/) || []; if (!code) return;
+    const box = $('#gear-stop'), b = box.querySelector('button'), p = box.querySelector('p'), h = box.querySelector('h2'), no = el('button', 'Remove it', 'btn ghost'); no.type = 'button';
+    const ask = async (decision) => { b.disabled = no.disabled = true; let r; try { r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ moderate: code, decision }) })).json(); } catch (e) { r = {}; } b.disabled = no.disabled = false; return r; };
+    const show = (r) => {
+      const v = r.review; b.hidden = !v || v.live; no.hidden = !v;
+      h.textContent = !r.ok ? "That didn't work" : !v ? 'That review is gone' : v.live ? 'This review is live' : 'Publish this review?';
+      p.textContent = !r.ok ? 'Check the link, or try again in a minute.' : v ? v.product + ', ' + v.stars + ' out of 5. ' + v.name + (v.friend ? ' (friend or family)' : '') + ': ' + v.text : 'Nothing more to do.';
+    };
+    h.textContent = 'Opening the review…'; p.textContent = ''; b.textContent = 'Publish it'; b.hidden = no.hidden = true; box.append(no); box.hidden = false; box.scrollIntoView();
+    b.onclick = async () => show(await ask('publish')); no.onclick = async () => show(await ask('remove'));
+    show(await ask());
   }
   function beansIsland() {
     const box = $('#beans'); if (!box) return;
     const one = shop && (shop.beans || []).find((b) => !b.monthly), month = shop && (shop.beans || []).find((b) => b.monthly), open = one && month;
     const sheet = island({ ids: open ? [one.id, month.id] : [], name: box.querySelector('h2').textContent, price: open ? 'From ' + money(month.price) + ' a bag' : box.dataset.price,
-      photo: box.querySelector('img').getAttribute('src'), closed: open ? '' : box.dataset.tag, body: box });
-    if (window.location.hash === '#beans') sheet.showModal();
-    if (!open) return;
+      photo: box.querySelector('img').getAttribute('src'), closed: open ? '' : box.dataset.tag, body: box, review: open && 'beans' });
+    if (first && window.location.hash === '#beans') sheet.showModal();
+    orderBox(box, open); if (!open) return;
     const row = (text, b, label, set) => {
       const r = el('div', '', 'gear-bean'), l = el('label', '', 'gear-buy'), n = el('input'), go = el('button', label, 'btn'); go.type = 'button';
       n.type = 'number'; n.min = 1; n.step = 1; n.value = 1; n.inputMode = 'numeric'; n.className = 'gear-bags'; n.setAttribute('aria-label', text + ', how many bags');
       go.onclick = () => { const bags = Math.floor(Number(n.value)); if (!(bags >= 1)) { n.value = 1; return n.focus(); } set(bags); added(sheet); };
       l.append(el('span', text), el('span', money(b.price) + ' a bag', 'gear-price'), n); r.append(l, go); return r;
     };
-    for (const old of box.querySelectorAll('div.gear-buy')) old.remove();   // the closed card's prices: Square's replace them
+    for (const old of box.querySelectorAll(':scope > div.gear-buy')) old.hidden = true;   // the closed card's prices: Square's replace them
     box.querySelector('.gear-order').replaceChildren(
       row('One-off', one, 'Add to order', (n) => { monthly = null; qty[one.id] = n; }),
       row('Every month, ' + Math.round(100 - 100 * month.price / one.price) + '% off', month, 'Get it monthly', (n) => { monthly = { id: month.id, qty: n }; }),
@@ -122,9 +180,9 @@
     const box = $('#lesson'); if (!box) return;
     const all = (shop && shop.lessons) || [], pick = (name) => all.find((l) => l.option === name), intro = all.find((l) => l.intro), one = pick('One person'), two = pick('Two people'), open = one && two;
     const sheet = island({ ids: open ? all.map((l) => l.id) : [], name: box.querySelector('h2').textContent, price: open ? (intro ? 'Introduction ' + money(intro.price) : 'From ' + money(one.price)) : box.dataset.price,
-      photo: box.querySelector('img').getAttribute('src'), closed: open ? box.dataset.tag : 'Back soon', body: box });
-    if (window.location.hash === '#lesson') sheet.showModal();
-    if (!open) return;
+      photo: box.querySelector('img').getAttribute('src'), closed: open ? box.dataset.tag : 'Back soon', body: box, review: 'lesson' });
+    if (first && window.location.hash === '#lesson') sheet.showModal();
+    orderBox(box, open); if (!open) return;
     const row = (text, l, label) => {
       const r = el('div', '', 'gear-bean'), line = el('div', '', 'gear-buy'), go = el('button', label, 'btn'); go.type = 'button';
       line.append(el('span', text), el('span', money(l.price), 'gear-price')); r.append(line, go);
@@ -192,7 +250,7 @@
     busy = false; ready(true);
     lock(r.error === 'retry');   // unknown outcome: stay locked so an edit can't start a second charge
     if (r.ok) {
-      form.hidden = $('#gear-shelf').hidden = true; const done = $('#gear-done'); done.hidden = false;
+      form.hidden = $('#gear-shelf').hidden = $('#gear-soon').hidden = true; const done = $('#gear-done'); done.hidden = false;
       if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
       done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + (lessonsOnly() ? '. Check your email: it says how to pick your time, and you can forward it if it\'s a present.' : '. Check your email: I\'ll order it in and tell you when it\'s ready.');
       done.scrollIntoView(); return;
@@ -224,10 +282,31 @@
     return send();
   }
 
-  stopPanel();
-  try { shop = await (await fetch(url)).json(); } catch (e) { shop = null; }
-  if (!shop || !shop.ok || !shop.items.length) { cardIslands(); return tell('The rest of the shelf is being restocked. Ask me at the van!'); }
-  list(); cardIslands(); ready(false); form.hidden = false; tell(''); render();
+  // The page is built with the shelf already in it (window.WANDER_SHOP), so products show at once. The live shelf follows behind and replaces it only if something changed.
+  const usable = (d) => !!(d && d.ok && d.items && d.items.length);
+  let first = true, waiting = null;
+  function build() {
+    const section = $('.prose');
+    for (const box of document.querySelectorAll('.gear-shelf article.gear-item')) section.append(box);   // the cards are used again, with whatever was typed in them
+    for (const s of document.querySelectorAll('.gear-shelf')) s.replaceChildren(); tiles.length = 0;
+    list(); cardIslands(); first = false;
+    for (const id of Object.keys(qty)) if (!item(id)) delete qty[id];
+    if (monthly && !item(monthly.id)) monthly = null;
+    form.hidden = false; render();
+  }
+  function refresh(next) {
+    waiting = next;
+    if (document.querySelector('.gear-shelf dialog[open]')) return;   // someone is reading: the pop-up's close brings us back
+    waiting = null; if (busy || pending) return;   // mid-payment: the server checks the price anyway
+    shop = next; build();
+  }
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
+  stopPanel(); moderatePanel();
+  shop = usable(window.WANDER_SHOP) ? window.WANDER_SHOP : null;
+  ready(false);
+  if (shop) { tell(''); build(); }
+  let live; try { live = await (await fetch(url)).json(); } catch (e) { live = null; }
+  if (!shop && !usable(live)) { for (const s of document.querySelectorAll('.gear-shelf')) s.replaceChildren(); cardIslands(); return tell('The rest of the shelf is being restocked. Ask me at the van!'); }
+  if (usable(live) && JSON.stringify(live) !== JSON.stringify(shop)) { if (!shop) tell(''); refresh(live); }
 })();

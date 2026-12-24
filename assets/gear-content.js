@@ -1,6 +1,7 @@
 // Words and photos for the gear shelf, keyed by Square variation id. Prices and names come from Square. Photos are AeroPress's own product shots (aeropress.com.au).
 window.WANDER_GEAR = {
   BQ2BAMANFA6D5WA2IE7L37CU: {
+    review: 'aeropress',
     photos: [['/assets/gear/aeropress-studio.webp', 'AeroPress Original brewing into a glass mug'], ['/assets/gear/aeropress-press.webp', 'Hands pressing coffee through the AeroPress'], ['/assets/gear/aeropress-pour.webp', 'Lifting the AeroPress off a full glass mug'], ['/assets/gear/aeropress-box.webp', 'What is included: AeroPress, paper filters, scoop and stirrer']],
     intro: 'This is the AeroPress I brew with at home. It works really, really well and it\'s super low effort, even on your groggiest morning.',
     sections: [
