@@ -4,10 +4,11 @@
   const url = window.WANDER_SHOP_URL, money = (c) => '$' + (c / 100).toFixed(2);
   const qty = {};
   let shop, card, wallet, later, paying = false, pending = null, busy = false, monthly = null;   // monthly: { id, qty } while the buyer is setting up monthly beans
-  const delivery = () => !monthly && !beans() && form.elements.get.value === 'delivery';
+  const delivery = () => !monthly && !beans() && !lessonsOnly() && form.elements.get.value === 'delivery';
   const lines = () => monthly ? (monthly.qty ? [monthly] : []) : Object.keys(qty).filter((id) => qty[id] > 0).map((id) => ({ id, qty: qty[id] }));
-  const item = (id) => shop.items.concat(shop.beans || []).find((i) => i.id === id);
+  const item = (id) => shop.items.concat(shop.beans || [], shop.lessons || []).find((i) => i.id === id);
   const beans = () => lines().some((l) => item(l.id).beans);   // pickup only, and no GST
+  const lessonsOnly = () => lines().length > 0 && lines().every((l) => item(l.id).lesson);   // nothing to post or pick up
   const refills = () => !monthly && lines().some((l) => item(l.id).refill);   // something that runs out, bought once
   const content = (id) => (window.WANDER_GEAR || {})[id] || {};
   // Postage by packed weight, from the server's bands: [up to grams, cents].
@@ -22,7 +23,7 @@
   function render() {
     pending = null;   // anything changed: the next pay is a new attempt
     $('#gear-fee').textContent = fee() ? ' (' + money(fee()) + ' postage)' : '';
-    $('#gear-get').hidden = !!monthly; $('#gear-deliver').hidden = beans();
+    $('#gear-get').hidden = !!monthly || lessonsOnly(); $('#gear-deliver').hidden = beans();
     if (beans() && !monthly) form.elements.get.value = 'pickup';
     $('#gear-wallets').hidden = !!monthly; $('#gear-later').hidden = !later || !!monthly;
     const yes = $('#gear-agree'); yes.hidden = !monthly; yes.querySelector('input').required = !!monthly;
@@ -33,7 +34,7 @@
     $('#gear-checkout').hidden = !lines().length;
     $('#gear-pay').textContent = monthly ? 'Start monthly, ' + money(total()) + ' a month' : 'Pay ' + money(total());
     const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price), l.id]);
-    rows.push(delivery() ? ['Delivery', money(fee())] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
+    rows.push(delivery() ? ['Delivery', money(fee())] : lessonsOnly() ? ['At the van, at a time that suits us both', ''] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
     $('#gear-summary').replaceChildren(...rows.map(([a, b, id]) => {
       const r = el('div'), name = el('span', a); r.append(name, el('span', b));
       if (id) {
@@ -91,8 +92,8 @@
 
   // The beans card is on the page already (closed). While the shop sends beans it takes orders: one-off bags join the cart, monthly is its own order.
   function cardIslands() {
-    beansIsland();
-    for (const box of document.querySelectorAll('article.gear-item[data-tag]:not(#beans)')) {   // coming soon: nothing to order yet
+    beansIsland(); lessonIsland();
+    for (const box of document.querySelectorAll('article.gear-item[data-tag]:not(#beans):not(#lesson)')) {   // coming soon: nothing to order yet
       const sheet = island({ ids: [], name: box.querySelector('h2').textContent, price: box.dataset.price, photo: box.querySelector('img').getAttribute('src'), closed: box.dataset.tag, body: box });
       if (window.location.hash === '#' + box.id) sheet.showModal();
     }
@@ -115,6 +116,25 @@
       row('One-off', one, 'Add to order', (n) => { monthly = null; qty[one.id] = n; }),
       row('Every month, ' + Math.round(100 - 100 * month.price / one.price) + '% off', month, 'Get it monthly', (n) => { monthly = { id: month.id, qty: n }; }),
       el('p', 'Type how many bags you want: there is no limit. Monthly is its own order, so buy anything else separately. Pick up at the van.'));
+  }
+  // Lessons: Square's prices, and the introduction price only while the server still offers it.
+  function lessonIsland() {
+    const box = $('#lesson'); if (!box) return;
+    const all = (shop && shop.lessons) || [], pick = (name) => all.find((l) => l.option === name), intro = all.find((l) => l.intro), one = pick('One person'), two = pick('Two people'), open = one && two;
+    const sheet = island({ ids: open ? all.map((l) => l.id) : [], name: box.querySelector('h2').textContent, price: open ? (intro ? 'Introduction ' + money(intro.price) : 'From ' + money(one.price)) : box.dataset.price,
+      photo: box.querySelector('img').getAttribute('src'), closed: open ? box.dataset.tag : 'Back soon', body: box });
+    if (window.location.hash === '#lesson') sheet.showModal();
+    if (!open) return;
+    const row = (text, l, label) => {
+      const r = el('div', '', 'gear-bean'), line = el('div', '', 'gear-buy'), go = el('button', label, 'btn'); go.type = 'button';
+      line.append(el('span', text), el('span', money(l.price), 'gear-price')); r.append(line, go);
+      go.onclick = () => { monthly = null; for (const x of all) qty[x.id] = 0; qty[l.id] = 1; added(sheet); }; return r;
+    };
+    box.querySelector('.gear-order').replaceChildren(
+      intro ? row('Introduction, one person', intro, 'Get the introduction') : row('One person', one, 'Get a lesson'),
+      ...(intro ? [el('p', (shop.introLeft === 1 ? 'The last one' : 'Only ' + shop.introLeft + ' left') + ' at this price. After that a lesson is ' + money(one.price) + '.')] : []),
+      row('You and a friend, together', two, 'Get it for two'),
+      el('p', money(two.price / 2) + ' each instead of ' + money(one.price) + '. Pay now, pick the time later: it\'s good for 3 years.'));
   }
   function list() {
     const addons = shop.items.filter((i) => content(i.id).addon);
@@ -174,7 +194,7 @@
     if (r.ok) {
       form.hidden = $('#gear-shelf').hidden = true; const done = $('#gear-done'); done.hidden = false;
       if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
-      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: I\'ll order it in and tell you when it\'s ready.';
+      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + (lessonsOnly() ? '. Check your email: it says how to pick your time, and you can forward it if it\'s a present.' : '. Check your email: I\'ll order it in and tell you when it\'s ready.');
       done.scrollIntoView(); return;
     }
     if (r.error !== 'retry') pending = null;
