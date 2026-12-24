@@ -10,5 +10,5 @@ window.WANDER_GEAR = {
       ["What's in the box", [], ['AeroPress chamber and plunger', 'Filter cap', 'Paper filters', 'Stirrer', 'Coffee scoop']]
     ]
   },
-  SNYBJJHCRTUOD4SDYL4JVYYK: { addon: true, pitch: 'Stay stocked: add spare filters' }
+  SNYBJJHCRTUOD4SDYL4JVYYK: { addon: true, pitch: 'Skip the paper: add a filter you can reuse' }
 };
