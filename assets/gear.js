@@ -3,10 +3,11 @@
   const $ = (s) => document.querySelector(s), form = $('#gear'), say = $('#gear-status');
   const url = window.WANDER_SHOP_URL, money = (c) => '$' + (c / 100).toFixed(2);
   const qty = {};
-  let shop, card, wallet, later, pending = null, busy = false;
-  const delivery = () => form.elements.get.value === 'delivery';
-  const lines = () => Object.keys(qty).filter((id) => qty[id] > 0).map((id) => ({ id, qty: qty[id] }));
-  const item = (id) => shop.items.find((i) => i.id === id);
+  let shop, card, wallet, later, pending = null, busy = false, monthly = null;   // monthly: { id, qty } while the buyer is setting up monthly beans
+  const delivery = () => !monthly && !beans() && form.elements.get.value === 'delivery';
+  const lines = () => monthly ? (monthly.qty ? [monthly] : []) : Object.keys(qty).filter((id) => qty[id] > 0).map((id) => ({ id, qty: qty[id] }));
+  const item = (id) => shop.items.concat(shop.beans || []).find((i) => i.id === id);
+  const beans = () => lines().some((l) => item(l.id).beans);   // pickup only, and no GST
   const content = (id) => (window.WANDER_GEAR || {})[id] || {};
   // Postage by packed weight, from the server's bands: [up to grams, cents].
   const fee = () => { const g = lines().reduce((t, l) => t + l.qty * item(l.id).grams, 0); return g ? (shop.postage.find((b) => g <= b[0]) || [0, 0])[1] : 0; };
@@ -20,12 +21,17 @@
   function render() {
     pending = null;   // anything changed: the next pay is a new attempt
     $('#gear-fee').textContent = fee() ? ' (' + money(fee()) + ' postage)' : '';
+    $('#gear-get').hidden = !!monthly; $('#gear-deliver').hidden = beans();
+    if (beans() && !monthly) form.elements.get.value = 'pickup';
+    $('#gear-wallets').hidden = !!monthly; $('#gear-later').hidden = !later || !!monthly;
+    const yes = $('#gear-agree'); yes.hidden = !monthly; yes.querySelector('input').required = !!monthly;
+    yes.querySelector('span').textContent = 'Charge my card ' + money(total()) + ' today and every month until I stop. I can stop any time from the link in my email.';
     $('#gear-address').hidden = !delivery();
     for (const i of $('#gear-address').querySelectorAll('input')) i.required = delivery();
     $('#gear-checkout').hidden = !lines().length;
-    $('#gear-pay').textContent = 'Pay ' + money(total());
+    $('#gear-pay').textContent = monthly ? 'Start monthly, ' + money(total()) + ' a month' : 'Pay ' + money(total());
     const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price)]);
-    rows.push(delivery() ? ['Delivery', money(fee())] : ['Pick up at the van', 'Free'], ['Total (includes GST)', money(total())]);
+    rows.push(delivery() ? ['Delivery', money(fee())] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
     $('#gear-summary').replaceChildren(...rows.map(([a, b]) => { const r = el('div'); r.append(el('span', a), el('span', b)); return r; }));
     if (later) later.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
     if (wallet) wallet.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
@@ -56,12 +62,41 @@
       const card = el('article', '', 'gear-item'), buy = el('div', '', 'gear-buy'), pick = el('select');
       pick.setAttribute('aria-label', 'How many ' + i.name);
       for (let n = 0; n <= 5; n++) pick.append(new Option(n ? String(n) : 'None', n));
-      if (shop.items.filter((x) => !content(x.id).addon).length === 1) pick.value = qty[i.id] = 1;
+      if (!(shop.beans || []).length && shop.items.filter((x) => !content(x.id).addon).length === 1) pick.value = qty[i.id] = 1;
       pick.onchange = () => { qty[i.id] = Number(pick.value); render(); };
       buy.append(el('span', money(i.price), 'gear-price'), pick);
       card.append(photos(c), el('h2', i.name), el('p', c.intro || i.about), buy, ...more(c));
       $('#gear-items').append(card);
     }
+  }
+
+  // The beans card is on the page already (closed). While the shop sends beans, it takes orders: one-off bags join the cart, monthly is its own order.
+  function openBeans() {
+    const box = $('#beans'), one = (shop.beans || []).find((b) => !b.monthly), month = (shop.beans || []).find((b) => b.monthly);
+    if (!box || !one || !month) return;
+    const row = (text, b, each, set) => {
+      const r = el('label', '', 'gear-buy'), n = el('input'); n.type = 'number'; n.min = 0; n.step = 1; n.value = 0; n.inputMode = 'numeric'; n.className = 'gear-bags';
+      n.setAttribute('aria-label', text + ', how many bags');
+      n.oninput = () => { set(Math.max(0, Math.floor(Number(n.value)) || 0)); render(); };
+      r.append(el('span', text), el('span', money(b.price) + each, 'gear-price'), n); return [r, n];
+    };
+    const [a, an] = row('One-off', one, ' a bag', (n) => { qty[one.id] = n; if (n) { monthly = null; mn.value = 0; } });
+    const [m, mn] = row('Every month, ' + Math.round(100 - 100 * month.price / one.price) + '% off', month, ' a bag', (n) => { monthly = n ? { id: month.id, qty: n } : null; if (n) { qty[one.id] = 0; an.value = 0; } });
+    for (const old of box.querySelectorAll('div.gear-buy')) old.remove();   // the closed card's prices: Square's replace them
+    box.querySelector('.gear-order').replaceChildren(a, m, el('p', 'Type how many bags you want: there is no limit. Monthly beans are their own order, so buy any gear separately. Pick up at the van.'));
+    $('#gear-items').append(box);
+    const link = $('a[href="#beans"]'); if (link) link.textContent = 'The beans are here too.';
+  }
+  // From the link in the monthly email: a button, never an automatic stop, so a mail scanner opening the link changes nothing.
+  function stopPanel() {
+    const code = (window.location.hash.match(/^#stop=(.+)$/) || [])[1]; if (!code) return;
+    const box = $('#gear-stop'), b = box.querySelector('button'), p = box.querySelector('p'); box.hidden = false; box.scrollIntoView();
+    b.onclick = async () => {
+      b.disabled = true; p.textContent = 'Stopping…'; let r;
+      try { r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ stop: code }) })).json(); } catch (e) { r = {}; }
+      b.hidden = !!r.ok; b.disabled = false;
+      p.textContent = r.ok ? "Done. Your card won't be charged again. We appreciate you." : "We couldn't stop it from here, or it has already stopped. Call or text 0492 801 058 and we'll sort it.";
+    };
   }
 
   async function send() {
@@ -72,13 +107,14 @@
     lock(r.error === 'retry');   // unknown outcome: stay locked so an edit can't start a second charge
     if (r.ok) {
       form.hidden = true; const done = $('#gear-done'); done.hidden = false;
-      done.querySelector('p').textContent = 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: we order it in and tell you when it is ready.';
+      if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
+      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and we tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: we order it in and tell you when it is ready.';
       done.scrollIntoView(); return;
     }
     if (r.error !== 'retry') pending = null;
     tell({ retry: "We couldn't confirm that. Tap Pay again: you won't be charged twice. Please don't reload.",
       declined: 'That card was declined and you were not charged. Try another card.', price: 'A price just changed. Reload to see it. You were not charged.',
-      address: 'Please check the delivery address.' }[r.error] || 'Please check your details. You were not charged.');
+      address: 'Please check the delivery address.', pickup: 'Beans are pick up only. You were not charged.' }[r.error] || 'Please check your details. You were not charged.');
   }
 
   async function pay(method) {
@@ -86,11 +122,11 @@
     if (pending) return send();   // unknown outcome: resend the very same request
     busy = true; ready(false);   // before tokenising, so a second tap does nothing
     const f = form.elements;
-    const typed = { name: f.name.value, email: f.email.value, phone: f.phone.value, delivery: delivery(), lines: lines(), expected: total(),
+    const typed = { monthly: !!monthly, agreed: form.elements.agree.checked, name: f.name.value, email: f.email.value, phone: f.phone.value, delivery: delivery(), lines: lines(), expected: total(),
       address: { line: f.line.value, city: f.city.value, state: f.state.value, postcode: f.postcode.value } };
     let t;
     try {
-      t = await method.tokenize(method === card ? { amount: (typed.expected / 100).toFixed(2), currencyCode: 'AUD', intent: 'CHARGE', customerInitiated: true,
+      t = await method.tokenize(method === card ? { amount: (typed.expected / 100).toFixed(2), currencyCode: 'AUD', intent: monthly ? 'STORE' : 'CHARGE', customerInitiated: true,
         sellerKeyedIn: false, billingContact: { givenName: typed.name, email: typed.email } } : undefined);
     } catch (e) { t = null; }
     busy = false; ready(true);
@@ -102,9 +138,10 @@
     return send();
   }
 
+  stopPanel();
   try { shop = await (await fetch(url)).json(); } catch (e) { shop = null; }
   if (!shop || !shop.ok || !shop.items.length) return tell('The gear shelf is being restocked. Ask us at the van!');
-  list(); ready(false); form.hidden = false; tell(''); render();
+  list(); openBeans(); ready(false); form.hidden = false; tell(''); render();
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
 
@@ -121,7 +158,7 @@
       const request = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
       const after = await payments.afterpayClearpay(request);
       await after.attach('#gear-afterpay');
-      later = request; $('#gear-later').hidden = false;
+      later = request; $('#gear-later').hidden = !!monthly;
       $('#gear-afterpay').addEventListener('click', (e) => { e.preventDefault(); if (lines().length && form.reportValidity()) pay(after); });
     } catch (e) { /* Afterpay not switched on for this account, device or amount */ }
     for (const [make, id] of [['applePay', '#gear-apple'], ['googlePay', '#gear-google']]) {
