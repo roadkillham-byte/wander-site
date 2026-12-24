@@ -54,7 +54,7 @@
   function more(c) {
     return (c.sections || []).map(([title, paras, steps], n) => {
       const d = el('details'); d.open = !n; d.append(el('summary', title), ...paras.map((p) => el('p', p)));
-      if (steps) { const l = el(title === 'How we use it' ? 'ol' : 'ul'); l.append(...steps.map((s) => el('li', s))); d.append(l); }
+      if (steps) { const l = el(title === 'How I use it' ? 'ol' : 'ul'); l.append(...steps.map((s) => el('li', s))); d.append(l); }
       return d;
     });
   }
@@ -125,7 +125,7 @@
       b.disabled = true; p.textContent = 'Stopping…'; let r;
       try { r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ stop: code }) })).json(); } catch (e) { r = {}; }
       b.hidden = !!r.ok; b.disabled = false;
-      p.textContent = r.ok ? "Done. Your card won't be charged again. We appreciate you." : "We couldn't stop it from here, or it has already stopped. Call or text 0492 801 058 and we'll sort it.";
+      p.textContent = r.ok ? "Done. Your card won't be charged again. We appreciate you." : "I couldn't stop it from here, or it has already stopped. Call or text me on 0492 801 058 and I'll sort it.";
     };
   }
 
@@ -169,11 +169,11 @@
     if (r.ok) {
       form.hidden = $('#gear-shelf').hidden = true; const done = $('#gear-done'); done.hidden = false;
       if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
-      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and we tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: we order it in and tell you when it is ready.';
+      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + '. Check your email: I\'ll order it in and tell you when it\'s ready.';
       done.scrollIntoView(); return;
     }
     if (r.error !== 'retry') pending = null;
-    tell({ retry: "We couldn't confirm that. Tap Pay again: you won't be charged twice. Please don't reload.",
+    tell({ retry: "I couldn't confirm that. Tap Pay again: you won't be charged twice. Please don't reload.",
       declined: 'That card was declined and you were not charged. Try another card.', price: 'A price just changed. Reload to see it. You were not charged.',
       address: 'Please check the delivery address.', pickup: 'Beans are pick up only. You were not charged.' }[r.error] || 'Please check your details. You were not charged.');
   }
@@ -201,7 +201,7 @@
 
   stopPanel();
   try { shop = await (await fetch(url)).json(); } catch (e) { shop = null; }
-  if (!shop || !shop.ok || !shop.items.length) { cardIslands(); return tell('The rest of the shelf is being restocked. Ask us at the van!'); }
+  if (!shop || !shop.ok || !shop.items.length) { cardIslands(); return tell('The rest of the shelf is being restocked. Ask me at the van!'); }
   list(); cardIslands(); ready(false); form.hidden = false; tell(''); render();
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
