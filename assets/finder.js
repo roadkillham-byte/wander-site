@@ -86,7 +86,7 @@
     const r = photoRate(rate), price = photoPrice(hours, rate);
     if (r === null || price === null) return "";
     return '<label class="photo-opt"><input type="checkbox" data-photo> <span>Add a photographer for the whole morning <b data-photo-price>+' + format(price) + "</b></span></label>" +
-      '<small class="photo-note">Photos of your morning. We confirm the details when we ring you.</small>';
+      '<small class="photo-note">Photos of your morning. I confirm the details when I ring you.</small>';
   }
   // Wires the inputs inside root. Hours can be a select or a radio group; the checked radio wins.
   function mount(root, onUse, extras) {

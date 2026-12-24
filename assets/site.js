@@ -310,7 +310,7 @@ if (typeof window !== 'undefined') (function () {
     // Directions follow the van: away from the usual spot they open today's place, and on a private booking they are hidden.
     var map = fresh ? spotMap(t, d) : null;
     if (map !== null) Array.prototype.forEach.call(document.querySelectorAll('a[data-door="directions"]') || [], function (a) { if (map) a.href = map; else a.hidden = true; });
-    // "Where to find us next": each [data-coming] list shows the next N days that are not the usual spot (a dated event, or a weekday
+    // "Where to find me next": each [data-coming] list shows the next N days that are not the usual spot (a dated event, or a weekday
     // with its own entry in t.days, such as Saturday's markets), N from the attribute ("all" = every day in the next 60).
     var coming = document.querySelectorAll('[data-coming]');
     if (coming.length) {
