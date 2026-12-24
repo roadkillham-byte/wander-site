@@ -13,13 +13,15 @@ window.WANDER_LINKS = {
   whatsapp: "https://wa.me/61492801058",
   refer: "https://wandercoffee.com.au/refer/",
   // The private feedback form (the open wandermcco copy of "Tell Us How We Did", 20 Dec 2026). Square receipts link /q/receipt/.
-  feedback: "https://docs.google.com/forms/d/e/1FAIpQLSdvz47z1KnQwkx7DQgQzeyt6FMi6gPNQFWoDRoAicwwmeStew/viewform"
+  feedback: "https://docs.google.com/forms/d/e/1FAIpQLSdvz47z1KnQwkx7DQgQzeyt6FMi6gPNQFWoDRoAicwwmeStew/viewform",
+  // The get-together interest form (24 Dec 2026): the van QR and the links page. Unpublished until Sam says go.
+  interest: "https://docs.google.com/forms/d/e/1FAIpQLSdFytd-TNZAUjOlIY6h4hHaUdlZgmb9aaQefJ5jqwGFb-oMbQ/viewform"
 };
 // Each of these is inert while empty (Sam sets them; the Pixel and GA4 also need the privacy notice updated first, decision D4).
 window.CF_BEACON_TOKEN = "";
 window.META_PIXEL_ID = "";
 window.GA4_ID = "";
-window.WANDER_REVIEW_URL = "";
+window.WANDER_REVIEW_URL = "https://g.page/r/Ca1rWy93-RU7EAE/review";
 // Gear shop (docs/gear-shop). The /gear/ page and its tab exist only while this is set. Keep on one line.
 window.WANDER_SHOP_URL = "https://script.google.com/macros/s/AKfycbxwYZrV4dwdgNpur8OI0YRWjD6XTauSt-sG0aGwk3oMbALp1pvF4VOWnlWLyMnHzC_H/exec";
 // The review QR (/q/review/) exists only while WANDER_REVIEW_URL is set; build.py reads that line, so keep it on one line.
