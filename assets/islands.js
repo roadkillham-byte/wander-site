@@ -16,7 +16,7 @@
   const valid = function (i) { return Number.isInteger(i) && i >= 0 && i < NAMES.length; };
 
   // On a coarse pointer (touch, or the stacked phone layout) only tap changes state, and tapping the open island closes it.
-  // "open" (a link to the island, such as the hub's "Price my morning") always opens it and never collapses it.
+  // "open" (a link to the island, such as the hub's "Plan my morning") always opens it and never collapses it.
   function next(state, ev) {
     const active = state && (state.active === null || valid(state.active)) ? state.active : HOME;
     const same = { active: active };
@@ -132,7 +132,7 @@
       if (t && islands[state.active].contains(doc.activeElement) && doc.activeElement !== t) t.focus();
       dispatch("escape", state.active, "focus", coarse(null));
     });
-    // A link to the Events island (the hub's sticky "Price my weekend" sits outside this section, so listen on the document):
+    // A link to the Events island (the hub's sticky "Plan my weekend" sits outside this section, so listen on the document):
     // open Events without the second-tap collapse, then bring its finder into view. The native jump is cancelled because it
     // would land the island's top under the sticky header. Without islands.js the link is a plain jump to #events.
     const home = islands[HOME];
