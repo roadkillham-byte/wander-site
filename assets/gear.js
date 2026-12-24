@@ -88,6 +88,12 @@
   }
 
   // The beans card is on the page already (closed). While the shop sends beans it takes orders: one-off bags join the cart, monthly is its own order.
+  function cardIslands() {
+    beansIsland();
+    const box = $('#cold-brew'); if (!box) return;   // coming soon: nothing to order yet
+    const sheet = island({ ids: [], name: box.querySelector('h2').textContent, price: box.dataset.price, photo: box.querySelector('img').getAttribute('src'), closed: box.dataset.tag, body: box });
+    if (window.location.hash === '#cold-brew') sheet.showModal();
+  }
   function beansIsland() {
     const box = $('#beans'); if (!box) return;
     const one = shop && (shop.beans || []).find((b) => !b.monthly), month = shop && (shop.beans || []).find((b) => b.monthly), open = one && month;
@@ -195,8 +201,8 @@
 
   stopPanel();
   try { shop = await (await fetch(url)).json(); } catch (e) { shop = null; }
-  if (!shop || !shop.ok || !shop.items.length) { beansIsland(); return tell('The rest of the shelf is being restocked. Ask us at the van!'); }
-  list(); beansIsland(); ready(false); form.hidden = false; tell(''); render();
+  if (!shop || !shop.ok || !shop.items.length) { cardIslands(); return tell('The rest of the shelf is being restocked. Ask us at the van!'); }
+  list(); cardIslands(); ready(false); form.hidden = false; tell(''); render();
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
 })();
