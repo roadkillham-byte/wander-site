@@ -33,8 +33,8 @@ window.WANDER_MERCH = (() => {
         ['The details', ['Gildan heavy blend: half cotton, half polyester. Unisex.']], care, back]
     },
     'Wander sweatpants': {
-      photos: [['/assets/gear/sweatpants-front.webp', 'Sport grey Wander sweatpants with a small forest green Wander Coffee Co logo on the leg']],
-      intro: 'Sport grey with a small forest green Wander on the leg. Soft, with a drawcord and cuffs.',
+      photos: [['/assets/gear/sweatpants-front.webp', 'Sand coloured Wander sweatpants with a small forest green Wander Coffee Co logo on the leg']],
+      intro: 'A warm sand colour with a small forest green Wander on the leg. Soft, with a drawcord and cuffs.',
       sections: [['Sizes', ['The waist is elastic: the first figure is the body it is made for.'], ['S: waist 61 to 66 cm, inseam 74 cm', 'M: waist 71 to 74 cm, inseam 75 cm', 'L: waist 76 to 79 cm, inseam 76 cm', 'XL: waist 81 to 84 cm, inseam 77 cm']],
         ['The details', ['Gildan heavy blend: half cotton, half polyester. Unisex.']], care, over]
     }
