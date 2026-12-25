@@ -4,18 +4,22 @@
   const url = window.WANDER_SHOP_URL, money = (c) => '$' + (c / 100).toFixed(2);
   const qty = {};
   let shop, card, wallet, later, paying = false, pending = null, busy = false, monthly = null;   // monthly: { id, qty } while the buyer is setting up monthly beans
-  const delivery = () => !monthly && !beans() && !lessonsOnly() && form.elements.get.value === 'delivery';
+  const delivery = () => !monthly && !lessonsOnly() && (clothes().length > 0 || (!beans() && form.elements.get.value === 'delivery'));   // clothes are always posted
   const lines = () => monthly ? (monthly.qty ? [monthly] : []) : Object.keys(qty).filter((id) => qty[id] > 0).map((id) => ({ id, qty: qty[id] }));
-  const item = (id) => shop.items.concat(shop.beans || [], shop.lessons || []).find((i) => i.id === id);
+  const item = (id) => shop.items.concat(shop.beans || [], shop.lessons || [], shop.merch || []).find((i) => i.id === id);
   const beans = () => lines().some((l) => item(l.id).beans);   // pickup only, and no GST
+  const clothes = () => (monthly ? [] : lines()).map((l) => ({ ...item(l.id), qty: l.qty })).filter((g) => g.merch);
+  const clash = () => clothes().length > 0 && beans();   // one is posted, the other picked up: two orders
   const lessonsOnly = () => lines().length > 0 && lines().every((l) => item(l.id).lesson);   // nothing to post or pick up
   const refills = () => !monthly && lines().some((l) => item(l.id).refill);   // something that runs out, bought once
   const content = (id) => (window.WANDER_GEAR || {})[id] || {};
   // Postage by packed weight, from the server's bands: [up to grams, cents].
-  const fee = () => { const g = lines().reduce((t, l) => t + l.qty * item(l.id).grams, 0); return g ? (shop.postage.find((b) => g <= b[0]) || [0, 0])[1] : 0; };
+  // Clothes come from the printer at its own rate, first item then each extra, one parcel per place they're printed.
+  const fee = () => { const g = lines().reduce((t, l) => t + l.qty * item(l.id).grams, 0); return (g ? (shop.postage.find((b) => g <= b[0]) || [0, 0])[1] : 0) + clothesFee(); };
+  const clothesFee = () => Object.entries(shop.merchPostage || {}).reduce((t, [from, [one, extra]]) => { const n = clothes().reduce((a, g) => a + (g.ships === from ? g.qty : 0), 0); return t + (n ? one + (n - 1) * extra : 0); }, 0);
   const total = () => lines().reduce((t, l) => t + l.qty * item(l.id).price, 0) + (delivery() ? fee() : 0);
   const tell = (m) => { say.textContent = m; };
-  const ready = (on) => { $('#gear-pay').disabled = !on; };
+  let loaded = false; const ready = (on) => { $('#gear-pay').disabled = !on || clash(); };
   const lock = (on) => { for (const i of document.querySelectorAll('#gear input, #gear select, #gear-shelf button, #gear-summary button')) i.disabled = on; };
   // Attached before anything loads: the form must never submit natively (that would put the buyer's details in the URL).
   form.addEventListener('submit', (e) => { e.preventDefault(); if (card) pay(card); });
@@ -23,7 +27,9 @@
   function render() {
     pending = null;   // anything changed: the next pay is a new attempt
     $('#gear-fee').textContent = fee() ? ' (' + money(fee()) + ' postage)' : '';
-    $('#gear-get').hidden = !!monthly || lessonsOnly(); $('#gear-deliver').hidden = beans();
+    $('#gear-get').hidden = !!monthly || lessonsOnly() || clothes().length > 0; $('#gear-deliver').hidden = beans();
+    if (loaded && !busy) ready(true);
+    const warn = 'Beans are pick up only and clothes come by post, so they need an order each. Remove one to keep going.'; if (clash()) tell(warn); else if (say.textContent === warn) tell('');
     if (beans() && !monthly) form.elements.get.value = 'pickup';
     $('#gear-wallets').hidden = !!monthly; $('#gear-later').hidden = !later || !!monthly;
     const yes = $('#gear-agree'); yes.hidden = !monthly; yes.querySelector('input').required = !!monthly;
@@ -34,7 +40,7 @@
     $('#gear-checkout').hidden = !lines().length;
     $('#gear-pay').textContent = monthly ? 'Start monthly, ' + money(total()) + ' a month' : 'Pay ' + money(total());
     const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price), l.id]);
-    rows.push(delivery() ? ['Delivery', money(fee())] : lessonsOnly() ? ['At the van, at a time that suits us both', ''] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
+    rows.push(delivery() ? [clothes().length && clothes().some((g) => g.ships === 'OS') && lines().length > 1 ? 'Delivery, in separate parcels' : 'Delivery', money(fee())] : lessonsOnly() ? ['At the van, at a time that suits us both', ''] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
     $('#gear-summary').replaceChildren(...rows.map(([a, b, id]) => {
       const r = el('div'), name = el('span', a); r.append(name, el('span', b));
       if (id) {
@@ -94,6 +100,21 @@
     body.append(add, ...more(c));
     const sheet = island({ ids: [i.id, ...addons.map((a) => a.id)], name: i.name, price: money(i.price), photo: ((c.photos || [])[0] || [])[0], body, review: c.review });
     add.onclick = () => { monthly = null; qty[i.id] = Number(pick.value); for (const [id, t] of ticks) qty[id] = t.checked ? 1 : 0; added(sheet); };
+  }
+
+  // Clothes: one island per garment, one Square variation per size.
+  function clothesIslands() {
+    const all = shop.merch || [];
+    for (const name of new Set(all.map((m) => m.item))) {
+      const sizes = all.filter((m) => m.item === name), c = (window.WANDER_MERCH || {})[name] || {}, from = Math.min(...sizes.map((m) => m.price)), same = sizes.every((m) => m.price === from);
+      const body = el('div', '', 'gear-item'), size = el('select'), many = el('select'), buy = el('div', '', 'gear-buy'), cost = el('span', '', 'gear-price'), add = el('button', 'Add to order', 'btn'); add.type = 'button';
+      size.setAttribute('aria-label', name + ', size'); many.setAttribute('aria-label', 'How many ' + name);
+      size.append(new Option('Size', ''), ...sizes.map((m) => new Option(m.option, m.id))); for (let n = 1; n <= 5; n++) many.append(new Option(String(n), n));
+      const show = () => { const m = sizes.find((x) => x.id === size.value); cost.textContent = m ? money(m.price) : (same ? '' : 'From ') + money(from); }; size.onchange = show; show();
+      buy.append(cost, size, many); body.append(photos(c), el('h2', name), el('p', c.intro || sizes[0].about), buy, add, ...more(c));
+      const sheet = island({ ids: sizes.map((m) => m.id), name, price: (same ? '' : 'From ') + money(from), photo: ((c.photos || [])[0] || [])[0], body });
+      add.onclick = () => { if (!size.value) { size.focus(); add.textContent = 'Pick your size first'; return; } add.textContent = 'Add to order'; monthly = null; qty[size.value] = Number(many.value); added(sheet); };
+    }
   }
 
   // The beans card is on the page already (closed). While the shop sends beans it takes orders: one-off bags join the cart, monthly is its own order.
@@ -197,6 +218,7 @@
   function list() {
     const addons = shop.items.filter((i) => content(i.id).addon);
     shop.items.filter((i) => !content(i.id).addon).forEach((i, n) => gearIsland(i, n ? [] : addons));
+    clothesIslands();
   }
   // From the links in our emails (stop monthly beans, stop refill reminders): a button, never an automatic stop, so a mail scanner opening the link changes nothing.
   function stopPanel() {
@@ -221,7 +243,7 @@
     sdk.onload = async () => {
       const payments = window.Square.payments(shop.appId, shop.locationId);
       card = await payments.card(); await card.attach('#gear-card');
-      ready(true);
+      loaded = true; ready(true);
       wallet = payments.paymentRequest({ countryCode: 'AU', currencyCode: 'AUD', requestShippingContact: true,
         total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
       try {
@@ -252,17 +274,17 @@
     if (r.ok) {
       form.hidden = $('#gear-shelf').hidden = $('#gear-soon').hidden = true; const done = $('#gear-done'); done.hidden = false;
       if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
-      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + (lessonsOnly() ? '. Check your email: it says how to pick your time, and you can forward it if it\'s a present.' : '. Check your email: I\'ll order it in and tell you when it\'s ready.');
+      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + (lessonsOnly() ? '. Check your email: it says how to pick your time, and you can forward it if it\'s a present.' : clothes().length ? '. Your clothes are printed just for you, then posted to your door: allow 2 to 3 weeks. I\'ll email you the tracking.' + (lines().some((l) => !item(l.id).merch && !item(l.id).lesson) ? ' I\'ll order in the rest and email you about that too.' : '') : '. Check your email: I\'ll order it in and tell you when it\'s ready.');
       done.scrollIntoView(); return;
     }
     if (r.error !== 'retry') pending = null;
     tell({ retry: "I couldn't confirm that. Tap Pay again: you won't be charged twice. Please don't reload.",
       declined: 'That card was declined and you were not charged. Try another card.', price: 'A price just changed. Reload to see it. You were not charged.',
-      address: 'Please check the delivery address.', pickup: 'Beans are pick up only. You were not charged.' }[r.error] || 'Please check your details. You were not charged.');
+      address: 'Please check the delivery address.', mixed: 'Beans and clothes need an order each. You were not charged.', pickup: 'Beans are pick up only. You were not charged.' }[r.error] || 'Please check your details. You were not charged.');
   }
 
   async function pay(method) {
-    if (busy) return;
+    if (busy || clash()) return;
     if (pending) return send();   // unknown outcome: resend the very same request
     busy = true; ready(false);   // before tokenising, so a second tap does nothing
     const f = form.elements;
