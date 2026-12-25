@@ -20,19 +20,19 @@ window.WANDER_MERCH = (() => {
   const over = ['Delivery and returns', ['Printed just for you overseas, so it comes in its own parcel and can take longer than 3 weeks. I\'ll email you the tracking.', back[1][1]]];
   const flat = 'Laid flat, give or take 4 cm. The easy way: measure one you already love and match it.';
   return {
-    'Wander crew': {
+    'Wander Crew': {
       photos: [['/assets/gear/crew-back.webp', 'Back of the forest green Wander crew: a big Wander logo with Come find us out there under it'], ['/assets/gear/crew-front.webp', 'Front of the forest green Wander crew with a small Wander Coffee Co logo on the chest']],
       intro: 'Forest green, thick and soft. A small Wander on the chest and a big one on your back.',
       sections: [['Sizes', [flat], ['S: chest 51 cm, length 69 cm', 'M: chest 56 cm, length 71 cm', 'L: chest 61 cm, length 74 cm', 'XL: chest 66 cm, length 76 cm', '2XL: chest 71 cm, length 79 cm']],
         ['The details', ['Gildan heavy blend: half cotton, half polyester. Unisex.']], care, back]
     },
-    'Wander hoodie': {
+    'Wander Hoodie': {
       photos: [['/assets/gear/hoodie-back.webp', 'Back of the forest green Wander hoodie: a big Wander logo with Come find us out there under it'], ['/assets/gear/hoodie-front.webp', 'Front of the forest green Wander hoodie with a small Wander Coffee Co logo on the chest']],
       intro: 'The crew with a hood and a front pocket, for the cold mornings.',
       sections: [['Sizes', [flat], ['S: chest 51 cm, length 69 cm', 'M: chest 56 cm, length 71 cm', 'L: chest 61 cm, length 74 cm', 'XL: chest 66 cm, length 76 cm', '2XL: chest 71 cm, length 79 cm']],
         ['The details', ['Gildan heavy blend: half cotton, half polyester. Unisex.']], care, back]
     },
-    'Wander sweatpants': {
+    'Wander Sweatpants': {
       photos: [['/assets/gear/sweatpants-front.webp', 'Sand coloured Wander sweatpants with a small forest green Wander Coffee Co logo on the leg']],
       intro: 'A warm sand colour with a small forest green Wander on the leg. Soft, with a drawcord and cuffs.',
       sections: [['Sizes', ['The waist is elastic: the first figure is the body it is made for.'], ['S: waist 61 to 66 cm, inseam 74 cm', 'M: waist 71 to 74 cm, inseam 75 cm', 'L: waist 76 to 79 cm, inseam 76 cm', 'XL: waist 81 to 84 cm, inseam 77 cm']],

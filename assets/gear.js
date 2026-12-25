@@ -78,7 +78,7 @@
     });
   }
   // The shelf: one island per product (photo, name, price). Tapping it opens the rest in a pop-up, and adding closes it on to the order below.
-  const tiles = [], SOON = 'Coming soon';
+  const tiles = [], SOON = 'Coming Soon';
   const small = (src) => src.replace(/\.webp$/, '-sm.webp');   // 400 px copies beside each photo
   function island({ ids, name, price, photo, closed = '', body, review }) {
     const tile = el('button', '', 'gear-island'), sheet = el('dialog', '', 'gear-sheet'), shut = el('button', '×', 'gear-shut'), tag = el('span', closed, 'gear-tag');
@@ -116,7 +116,7 @@
   function clothesIslands() {
     const all = shop.merch || [];
     for (const name of new Set(all.map((m) => m.item))) {
-      const sizes = all.filter((m) => m.item === name), c = (window.WANDER_MERCH || {})[name] || {}, from = Math.min(...sizes.map((m) => m.price)), same = sizes.every((m) => m.price === from);
+      const sizes = all.filter((m) => m.item === name), c = (Object.entries(window.WANDER_MERCH || {}).find(([n]) => n.toLowerCase() === name.toLowerCase()) || [])[1] || {}, from = Math.min(...sizes.map((m) => m.price)), same = sizes.every((m) => m.price === from);
       const body = el('div', '', 'gear-item'), size = el('select'), many = el('select'), buy = el('div', '', 'gear-buy'), cost = el('span', '', 'gear-price'), add = el('button', 'Add to order', 'btn'); add.type = 'button';
       size.setAttribute('aria-label', name + ', size'); many.setAttribute('aria-label', 'How many ' + name);
       size.append(new Option('Size', ''), ...sizes.map((m) => new Option(m.option, m.id))); for (let n = 1; n <= 5; n++) many.append(new Option(String(n), n));
