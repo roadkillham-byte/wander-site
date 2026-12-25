@@ -1,0 +1,58 @@
+{
+  "from": "2026-12-28",
+  "to": "2027-01-03",
+  "range": "28 Dec to 3 Jan",
+  "days": [
+    {
+      "date": "2026-12-28",
+      "label": "Mon 28 Dec",
+      "place": "Reflections Hawks Nest",
+      "detail": "Lions BBQ, Booner St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2026-12-29",
+      "label": "Tue 29 Dec",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2026-12-30",
+      "label": "Wed 30 Dec",
+      "place": "Reflections Hawks Nest",
+      "detail": "Lions BBQ, Booner St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2026-12-31",
+      "label": "Thu 31 Dec",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-01",
+      "label": "Fri 1 Jan",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-02",
+      "label": "Sat 2 Jan",
+      "place": "Folk & Fare Providores",
+      "detail": "2/24 Wanya Rd, Tea Gardens",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-03",
+      "label": "Sun 3 Jan",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
+    }
+  ],
+  "text": "Where's Wander? 28 Dec to 3 Jan\n\nMon 28 Dec: Reflections Hawks Nest, 7am to 12pm\nTue 29 Dec: Reflections Jimmys Beach, 7am to 12pm\nWed 30 Dec: Reflections Hawks Nest, 7am to 12pm\nThu 31 Dec: Reflections Jimmys Beach, 7am to 12pm\nFri 1 Jan: Reflections Jimmys Beach, 7am to 12pm\nSat 2 Jan: Folk & Fare Providores, 7am to 12pm\nSun 3 Jan: Reflections Jimmys Beach, 7am to 12pm\n\nPlans can shift, so wandercoffee.com.au/today has the latest.\n\nCome Find Us,\n\nOut There",
+  "image": "https://wandercoffee.com.au/week/week-2026-12-28-243ac4a8.png"
+}

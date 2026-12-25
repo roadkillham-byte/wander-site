@@ -95,7 +95,7 @@
     {
       "date": "2027-01-04",
       "name": "Away at a private booking",
-      "where": "Taree",
+      "where": "",
       "spot": "Away at a private booking",
       "hours": ""
     },
@@ -236,7 +236,7 @@
       "date": "2027-02-27",
       "name": "Nabiac Show",
       "where": "Nabiac",
-      "spot": "Nabiac Show",
+      "spot": "Nabiac Show, Nabiac",
       "hours": "8am to 6pm"
     }
   ],
