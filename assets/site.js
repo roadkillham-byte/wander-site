@@ -127,7 +127,7 @@ function spotMap(t, today) {
   var spot = String((t && t.spot) || '');
   if (!spot || /63A Myall/i.test(spot)) return null;
   if (/private/i.test(spot)) return '';
-  if (/Folk and Fai?re/i.test(spot)) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Folk and Fare Providores, 2/24 Wanya Rd, Tea Gardens NSW');
+  if (/Folk (and|&) Fai?re/i.test(spot)) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Folk and Fare Providores, 2/24 Wanya Rd, Tea Gardens NSW');
   var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }

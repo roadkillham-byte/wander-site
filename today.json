@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "spot": "Folk and Faire markets",
+  "spot": "Folk & Fare markets",
   "hours": "7am to 12pm",
   "special": {
     "name": "",
@@ -24,16 +24,16 @@
     },
     {
       "date": "2026-12-23",
-      "name": "Myall St, then the Folk and Faire markets",
+      "name": "Myall St, then the Folk & Fare markets",
       "where": "Tea Gardens",
-      "spot": "63A Myall St, then the Folk and Faire markets",
+      "spot": "63A Myall St, then the Folk & Fare markets",
       "hours": "7 to 11am, then 12 to 6pm"
     },
     {
       "date": "2026-12-24",
-      "name": "Folk and Faire markets, Christmas Eve",
+      "name": "Folk & Fare markets, Christmas Eve",
       "where": "Tea Gardens",
-      "spot": "Folk and Faire markets",
+      "spot": "Folk & Fare markets",
       "hours": "7am to 12pm"
     },
     {
@@ -235,15 +235,15 @@
   ],
   "usual": {
     "spot": "63A Myall St, Tea Gardens",
-    "hours": "Most days 6:30am to 2pm · Saturdays at the Folk and Faire markets"
+    "hours": "Most days 7am to 2pm, weekends included · Saturdays at the Folk & Fare market"
   },
   "days": {
     "0": {
       "spot": "63A Myall St, Tea Gardens",
-      "hours": "6:30am to 2pm"
+      "hours": "7am to 2pm"
     },
     "6": {
-      "spot": "Folk and Faire markets",
+      "spot": "Folk & Fare markets",
       "hours": "7am to 12pm"
     }
   }
