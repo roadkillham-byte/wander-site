@@ -39,20 +39,30 @@
     for (const i of $('#gear-address').querySelectorAll('input')) i.required = delivery();
     $('#gear-checkout').hidden = !lines().length;
     $('#gear-pay').textContent = monthly ? 'Start monthly, ' + money(total()) + ' a month' : 'Pay ' + money(total());
-    const rows = lines().map((l) => [l.qty + ' × ' + item(l.id).name, money(l.qty * item(l.id).price), l.id]);
+    const rows = lines().map((l) => [item(l.id).name, money(l.qty * item(l.id).price), l.id]);
     rows.push(delivery() ? [clothes().length && clothes().some((g) => g.ships === 'OS') && lines().length > 1 ? 'Delivery, in separate parcels' : 'Delivery', money(fee())] : lessonsOnly() ? ['At the van, at a time that suits us both', ''] : ['Pick up at the van', 'Free'], [monthly ? 'Total each month' : beans() ? 'Total' : 'Total (includes GST)', money(total())]);
+    const held = document.activeElement && document.activeElement.closest && document.activeElement.closest('#gear-summary') ? document.activeElement.dataset.key : '';   // the list is redrawn: keep the buyer's place
     $('#gear-summary').replaceChildren(...rows.map(([a, b, id]) => {
       const r = el('div'), name = el('span', a); r.append(name, el('span', b));
-      if (id) {
-        const x = el('button', 'Remove', 'gear-remove'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + item(id).name);
-        x.onclick = () => { if (monthly) monthly = null; else qty[id] = 0; render(); }; name.append(' ', x);
-      }
+      if (id) r.append(editLine(id));
       return r;
     }));
+    if (held) { const b = [...document.querySelectorAll('#gear-summary button')], k = b.find((x) => x.dataset.key === held && !x.disabled) || b.find((x) => x.dataset.key.split(' ')[1] === held.split(' ')[1]) || b[0]; if (k) k.focus(); }
     for (const t of tiles) { const n = lines().filter((l) => t.ids.includes(l.id)).reduce((a, l) => a + l.qty, 0); t.tag.textContent = n ? n + ' in your order' : t.closed === SOON ? '' : t.closed; t.tag.hidden = !t.tag.textContent; }
     if (lines().length) startPaying();
     if (later) later.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
     if (wallet) wallet.update({ total: { amount: (total() / 100).toFixed(2), label: 'Wander' } });
+  }
+  // Change or remove a line right where the buyer pays.
+  function editLine(id) {
+    const i = item(id), line = lines().find((l) => l.id === id), box = el('span', '', 'gear-edit'), most = i.lesson ? 1 : i.beans ? Infinity : 5;
+    const put = (n) => { if (monthly) { if (n) monthly.qty = n; else monthly = null; } else qty[id] = n; render(); };
+    const button = (text, label, cls, n) => { const x = el('button', text, cls); x.type = 'button'; x.dataset.key = label.split(' ')[0] + ' ' + id; x.setAttribute('aria-label', label + ' ' + i.name); x.onclick = () => { if (cls === 'gear-remove' || (n > 0 && n <= most)) put(n); }; return x; };   // checked here too: unlocking after a failed payment switches every button back on
+    if (most > 1) {
+      const less = button('−', 'Fewer', 'gear-step', line.qty - 1), more = button('+', 'More', 'gear-step', line.qty + 1); less.disabled = line.qty < 2; more.disabled = line.qty >= most;
+      box.append(less, el('b', String(line.qty)), more);
+    }
+    box.append(button('Remove', 'Remove', 'gear-remove', 0)); return box;
   }
   function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function photos(c) {
