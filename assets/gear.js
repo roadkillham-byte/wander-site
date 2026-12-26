@@ -187,6 +187,22 @@
     b.onclick = async () => show(await ask('publish')); no.onclick = async () => show(await ask('remove'));
     show(await ask());
   }
+  // Sam's own link, for the end of a lesson: who came, then their thank-you email goes out.
+  function taughtPanel() {
+    const [, code] = window.location.hash.match(/^#taught=(.+)$/) || []; if (!code) return;
+    const box = $('#gear-stop'), f = el('form', '', 'gear-review'), name = el('input'), email = el('input'), go = el('button', 'Send their thank-you', 'btn'), note = el('p');
+    const field = (label, input) => { const l = el('label'); l.append(el('span', label), input); return l; };
+    name.required = email.required = true; name.maxLength = 60; email.type = 'email'; email.maxLength = 120; name.autocomplete = email.autocomplete = 'off'; go.type = 'submit'; note.setAttribute('role', 'status');
+    f.append(field('Their name', name), field('Their email', email), go, note);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); go.disabled = true; note.textContent = 'Sending…'; let r;
+      try { r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ taught: code, name: name.value, email: email.value }) })).json(); } catch (x) { r = {}; }
+      go.disabled = false;
+      note.textContent = r.ok ? (r.already ? 'They already have it.' : 'Sent to ' + email.value + '. Someone else there too? Add them now.') : r.error === 'details' ? 'Check their name and email.' : r.error === 'stop' ? 'This link is not right. Use the one in your email.' : "That didn't send. Try again in a minute.";
+      if (r.ok) { name.value = email.value = ''; }
+    };
+    box.replaceChildren(el('h2', 'Lesson finished?'), el('p', 'They get a thank-you with your Google review link and the lesson page to pass on. Ask them first.'), f); box.hidden = false; box.scrollIntoView();
+  }
   function beansIsland() {
     const box = $('#beans'); if (!box) return;
     const one = shop && (shop.beans || []).find((b) => !b.monthly), month = shop && (shop.beans || []).find((b) => b.monthly), open = one && month;
@@ -346,7 +362,7 @@
   }
   form.addEventListener('change', (e) => { if (e.target.name === 'get') render(); });
   form.addEventListener('input', () => { pending = null; });
-  stopPanel(); moderatePanel();
+  stopPanel(); moderatePanel(); taughtPanel();
   shop = usable(window.WANDER_SHOP) ? window.WANDER_SHOP : null;
   ready(false);
   if (shop) { tell(''); build(); }
