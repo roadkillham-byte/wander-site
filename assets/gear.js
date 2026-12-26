@@ -275,6 +275,18 @@
     document.head.append(sdk);
   }
 
+  // Sam's wording, 26 Dec 2026. The order email (docs/gear-shop/Code.gs) says the same things: change both.
+  function thanks(r) {
+    if (r.monthly) return [money(r.total).replace('.00', '') + " a month. I'll email you when the order is ready.", "Don't want beans? The link to stop is in your email."];
+    const all = lines().map((l) => item(l.id)), worn = all.filter((g) => g.merch), lesson = all.some((g) => g.lesson), goods = all.some((g) => !g.merch && !g.lesson);
+    const say = ['Order ' + r.ref + ' is paid: ' + money(r.total) + ". I've emailed you the details."];
+    if (goods) say.push((worn.length || lesson ? 'Your gear is' : "It's") + ' on its way, usually about a week. ' + (delivery() ? "You'll get a confirmation email when it's being shipped." : "You'll receive a confirmation email when it's ready to pick up."));
+    if (worn.length) say.push((goods || lesson ? 'Your clothes are' : 'Your order is') + " being printed! It might take a little while 😔 but I'll email you the tracking.");
+    if (worn.some((g) => g.ships === 'OS')) say.push('The sweatpants are printed overseas, so they come in their own parcel and can take longer.');
+    if (lesson) say.push("Reply to my email and we'll find a time for your lesson that suits us both. Is it a present? Just forward the email.");
+    return say;
+  }
+
   async function send() {
     busy = true; ready(false); lock(true); tell('Paying…');
     let r;
@@ -283,8 +295,8 @@
     lock(r.error === 'retry');   // unknown outcome: stay locked so an edit can't start a second charge
     if (r.ok) {
       form.hidden = $('#gear-shelf').hidden = $('#gear-soon').hidden = true; const done = $('#gear-done'); done.hidden = false;
-      if (r.monthly) done.querySelector('h2').textContent = 'Monthly beans are set up. We appreciate you!';
-      done.querySelector('p').textContent = r.monthly ? money(r.total) + ' a month. Check your email: it has your link to stop any time, and I\'ll tell you when each bag is ready.' : 'Order ' + r.ref + ', ' + money(r.total) + (lessonsOnly() ? '. Check your email: it says how to pick your time, and you can forward it if it\'s a present.' : clothes().length ? '. Your clothes are printed just for you, then posted to your door: allow 2 to 3 weeks. I\'ll email you the tracking.' + (lines().some((l) => !item(l.id).merch && !item(l.id).lesson) ? ' I\'ll order in the rest and email you about that too.' : '') : '. Check your email: I\'ll order it in and tell you when it\'s ready.');
+      done.querySelector('h2').textContent = 'Thanks, ' + pending.name.trim().split(/\s+/)[0] + ', and I appreciate you.';
+      done.querySelector('p').replaceWith(...thanks(r).map((t) => el('p', t)));
       done.scrollIntoView(); return;
     }
     if (r.error !== 'retry') pending = null;
