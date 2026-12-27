@@ -207,4 +207,16 @@ html:not(.js) .gear-island{display:none}#gear-soon .gear-shelf{grid-template-col
 @keyframes rv-pop{from{opacity:0;transform:translateY(45%) scale(.6)}}
 @keyframes rv-step{from{opacity:0;transform:translateY(-40%) scale(1.5)}}
 @keyframes rv-open{from{transform:perspective(600vh) rotateX(0);visibility:visible}to{transform:perspective(600vh) rotateX(90deg);visibility:hidden}}
-@media (prefers-reduced-motion:reduce),print{.rv-on #reveal{display:none}}
+/* The page builds itself under the hatch: pieces fall in and swing to rest. translate and rotate stay separate from the transforms above. */
+.rv-build{overflow-x:hidden}
+.rv-build .top{animation:rv-drop .7s 2.1s backwards}
+.rv-build .top nav a,.rv-build .top .brand,.rv-build .top-info{transform-origin:50% 0;animation:rv-swing 1.1s ease-in-out 2.45s backwards}
+.rv-build .top nav a:nth-child(even),.rv-build .top-info{--d:-1;animation-delay:2.52s}
+.rv-build .hero-hub>*,.rv-build .island{transform-origin:50% 0;animation:rv-fall 1.5s var(--at,2.5s) backwards}
+.rv-build .hero-hub h1{--at:2.05s;--d:-.4}.rv-build .kicker{--at:2.2s;--d:2.2}
+.rv-build .island-events{--at:1.85s;--d:-.8}.rv-build .island-offices{--at:1.98s}.rv-build .island-order{--at:2.11s;--d:-1}
+.rv-build .next-spots,.rv-build .why>article{--d:.3;transform-origin:50% 0;animation:rv-swing 1.6s ease-in-out 2.3s backwards}.rv-build .why>article+article{--d:-.3}
+@keyframes rv-fall{0%{translate:0 -110vh;rotate:calc(var(--d,1)*-7deg);animation-timing-function:cubic-bezier(.5,.1,.9,.6)}34%{translate:0 0;rotate:calc(var(--d,1)*4deg);animation-timing-function:ease-out}43%{translate:0 -12px;animation-timing-function:ease-in}53%{translate:0 0;rotate:calc(var(--d,1)*-2.6deg);animation-timing-function:ease-in-out}72%{rotate:calc(var(--d,1)*1.4deg);animation-timing-function:ease-in-out}87%{rotate:calc(var(--d,1)*-.6deg);animation-timing-function:ease-in-out}100%{translate:0 0;rotate:0deg}}
+@keyframes rv-drop{0%{translate:0 -110%;animation-timing-function:ease-in}55%{translate:0 0;animation-timing-function:ease-out}75%{translate:0 -8px;animation-timing-function:ease-in}100%{translate:0 0}}
+@keyframes rv-swing{0%{rotate:calc(var(--d,1)*9deg)}30%{rotate:calc(var(--d,1)*-6deg)}58%{rotate:calc(var(--d,1)*3.5deg)}80%{rotate:calc(var(--d,1)*-1.5deg)}100%{rotate:0deg}}
+@media (prefers-reduced-motion:reduce),print{.rv-on #reveal{display:none}.rv-build *{animation:none!important}}

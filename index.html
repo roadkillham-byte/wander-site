@@ -4,13 +4,14 @@
 try{if(w.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 if(!/[?&]reveal\b/.test(location.search)){if(location.hash||r.indexOf(location.origin+'/')===0||r.indexOf('https://roadkillham-byte.github.io/')===0||w.localStorage.getItem(K))return;}
 w.localStorage.setItem(K,'1');}catch(e){return;}
-h.classList.add('rv-on');
+h.classList.add('rv-on','rv-build');
 var E=['pointerdown','keydown','wheel','touchmove'];
 function done(){h.classList.remove('rv-on');E.forEach(function(e){w.removeEventListener(e,skip);});}
-function skip(){var o=d.getElementById('reveal'),a=o&&o.getAnimations?o.getAnimations()[0]:null;if(!a)return done();if(a.currentTime<1500)a.currentTime=1500;}
+function skip(){var o=d.getElementById('reveal'),a=o&&o.getAnimations&&d.getAnimations?o.getAnimations()[0]:null,j=a?1500-a.currentTime:0;if(!a)return done();
+if(j>0)d.getAnimations().forEach(function(x){if(/^rv-/.test(x.animationName))x.currentTime+=j;});}
 E.forEach(function(e){w.addEventListener(e,skip,{passive:true});});
 w.addEventListener('animationend',function(e){if(e.animationName==='rv-open')done();});
-setTimeout(done,5000);})(window,document)</script>
+setTimeout(done,5000);setTimeout(function(){h.classList.remove('rv-build');},7000);})(window,document)</script>
 <title>Coffee van in Tea Gardens and Hawks Nest | Wander Coffee</title><meta name="description" content="Coffee, to wander. Real espresso from a van in Tea Gardens and Hawks Nest, most days of the week. Book the van for your weekend event, order ahead, or find me today.">
 <link rel="canonical" href="https://wandercoffee.com.au/"><meta property="og:title" content="Coffee van in Tea Gardens and Hawks Nest | Wander Coffee"><meta property="og:description" content="Coffee, to wander. Real espresso from a van in Tea Gardens and Hawks Nest, most days of the week. Book the van for your weekend event, order ahead, or find me today."><meta property="og:type" content="website"><meta property="og:image" content="https://wandercoffee.com.au/assets/wander-logo.png">
 <meta name="theme-color" content="#174638"><link rel="icon" href="/assets/wander-logo.png">
