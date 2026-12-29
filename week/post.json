@@ -4,13 +4,6 @@
   "range": "4 Jan to 10 Jan",
   "days": [
     {
-      "date": "2027-01-04",
-      "label": "Mon 4 Jan",
-      "place": "Away at a private booking",
-      "detail": "",
-      "hours": ""
-    },
-    {
       "date": "2027-01-05",
       "label": "Tue 5 Jan",
       "place": "Reflections Jimmys Beach",
@@ -46,6 +39,6 @@
       "hours": "7am to 12pm"
     }
   ],
-  "text": "Where's Wander? 4 Jan to 10 Jan\n\nMon 4 Jan: Away at a private booking\nTue 5 Jan: Reflections Jimmys Beach, 7am to 12pm\nWed 6 Jan: Reflections Hawks Nest, 7am to 12pm\nFri 8 Jan: Reflections Hawks Nest, 7am to 12pm\nSat 9 Jan: Folk & Fare Providores, 7am to 12pm\nSun 10 Jan: Reflections Jimmys Beach, 7am to 12pm\n\nPlans can shift, so wandercoffee.com.au/today has the latest.\n\nCome Find Us,\n\nOut There",
-  "image": "https://wandercoffee.com.au/week/week-2027-01-04-abf8215d.png"
+  "text": "Where's Wander? 4 Jan to 10 Jan\n\nTue 5 Jan: Reflections Jimmys Beach, 7am to 12pm\nWed 6 Jan: Reflections Hawks Nest, 7am to 12pm\nFri 8 Jan: Reflections Hawks Nest, 7am to 12pm\nSat 9 Jan: Folk & Fare Providores, 7am to 12pm\nSun 10 Jan: Reflections Jimmys Beach, 7am to 12pm\n\nPlans can shift, so wandercoffee.com.au/today has the latest.\n\nCome Find Us,\n\nOut There",
+  "image": "https://wandercoffee.com.au/week/week-2027-01-04-82fd5e99.png"
 }
