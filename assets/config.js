@@ -14,7 +14,7 @@ window.WANDER_LINKS = {
   refer: "https://wandercoffee.com.au/refer/",
   // The private feedback form (the open wandermcco copy of "Tell Us How We Did", 20 Dec 2026). Square receipts link /q/receipt/.
   feedback: "https://docs.google.com/forms/d/e/1FAIpQLSdvz47z1KnQwkx7DQgQzeyt6FMi6gPNQFWoDRoAicwwmeStew/viewform",
-  // The get-together interest form (24 Dec 2026): the van QR and the links page. Unpublished until Sam says go.
+  // Wander Run Club uses the original interest form. Keep the printed QR and the links page together.
   interest: "https://docs.google.com/forms/d/e/1FAIpQLSdFytd-TNZAUjOlIY6h4hHaUdlZgmb9aaQefJ5jqwGFb-oMbQ/viewform"
 };
 // Each of these is inert while empty (Sam sets them; the Pixel and GA4 also need the privacy notice updated first, decision D4).
