@@ -33,7 +33,8 @@ window.FOUNDING_HOSTS_TOTAL = 5;
 window.FOUNDING_HOSTS_TAKEN = 0;
 // Where the van mostly is for a season (Sam's calendar, summer 2026-27). The one home for it: build.py writes it into the pages, the structured data and
 // llms.txt (search engines and AI assistants read those, not today.json), and site.js uses it for the "Usually:" line until the date in "until".
-// When the season ends set it to null (or the next one) and rebuild. Plain JSON on one line.
+// When the season ends set it to null (or the next one) and rebuild. Plain JSON on one line. Also change by hand: the "Where can I get your coffee?"
+// answer in faq.json (Sam's own words) and docs/square-online-snippet.html.
 window.WANDER_SEASON = {"until": "2027-01-27", "spot": "Reflections Jimmys Beach or Reflections Hawks Nest", "town": "Hawks Nest", "hours": "7am to 12pm"};
 // The optional photographer add-on on /offices/ and /events/: whole dollars an hour, GST included, for the whole morning. Leave "" and the option
 // does not exist on the site. Sam's cost is not published. Keep the same number in wander-booking/config.js (WANDER_PHOTO_RATE), then rebuild. Keep this on one line (build.py reads it).
