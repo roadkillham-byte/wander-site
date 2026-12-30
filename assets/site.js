@@ -103,6 +103,7 @@ function namedEvent(name, d) {
     case 'island_dwell': return { n: name, a: s(d.island), v: Number(d.seconds) || 0 };
     case 'faq_open': return { n: name, v: Number(d.question) || 0 };
     case 'faq_ask': return { n: name, a: s(d.page) };
+    case 'video_play': case 'video_end': return { n: name, a: s(d.name), v: Number(d.pct) || 0 };
     default: return null;
   }
 }
@@ -192,6 +193,8 @@ if (typeof window !== 'undefined') (function () {
     else if (window.WanderDataLayer) layer = window.wanderLayer = window.WanderDataLayer.create({ respect: window.WanderDataLayer.suppressed(navigator), forward: function (name, d) { track(name, d); forward(name, d); } });
   } catch (e) {}
   function push(name, data) { try { if (layer) layer.push(name, data); } catch (e) {} }
+  // Sam's videos (vendor/vsl.js): which one was played, and how much of it.
+  document.addEventListener('wander:video', function (e) { push('video_' + e.detail.act, { name: e.detail.name, pct: e.detail.pct }); });
   // Island dwell: time between an expand and the matching collapse (or leaving the page). Reads islands.js's own events as they
   // pass through the layer, so there is no second listener on the islands. Under a second is a hover flick and is skipped.
   function track(name, d) {
