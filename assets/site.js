@@ -122,6 +122,12 @@ function comingDays(t, today, span) {
   }
   return out;
 }
+// The season's usual pattern as { spot, hours }, or null once its last day has passed (or none is set).
+function seasonNow(s, today) {
+  if (!s || !s.until || !s.spot || String(today) > s.until) return null;
+  var p = s.until.split('-').map(Number), M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return { spot: s.spot, hours: 'Most days ' + s.hours + ' until ' + p[2] + ' ' + M[p[1] - 1] + ' · Saturdays at the Folk & Fare market' };
+}
 // The map link for today's spot: null keeps the page's own link (the usual address), '' means nowhere public to send people.
 function spotMap(t, today) {
   var spot = String((t && t.spot) || '');
@@ -131,14 +137,14 @@ function spotMap(t, today) {
   var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }
-var WanderSite = { spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays };
+var WanderSite = { spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays, seasonNow: seasonNow };
 if (typeof module === 'object' && module.exports) module.exports = WanderSite;
 if (typeof window !== 'undefined') (function () {
   // A privacy signal (Do Not Track or Global Privacy Control) means nothing is sent and nothing is stored: no storage handle at all.
   var quiet = false; try { quiet = window.WanderDataLayer ? window.WanderDataLayer.suppressed(navigator) : quietSignal(navigator); } catch (e) { quiet = true; }
   var store = null; if (!quiet) { try { store = window.localStorage; } catch (e) {} }
   var tag = null;
-  try { tag = window.WanderSource.captureSource(location.search, store, Date.now()); } catch (e) {}
+  try { tag = window.WanderSource.captureSource(location.search, store, Date.now(), document.referrer); } catch (e) {}
   // '' normally; '/wander-site' in a preview build. Paths below are compared and fetched under it.
   var BASE = ''; try { BASE = siteBase(document.documentElement); } catch (e) {}
   var here = String(location.pathname || ''); if (BASE && here.indexOf(BASE + '/') === 0) here = here.slice(BASE.length);
@@ -306,7 +312,8 @@ if (typeof window !== 'undefined') (function () {
     if (booked) { t = { date: d, spot: booked.spot || [booked.name, booked.where].filter(Boolean).join(', '), hours: booked.hours || '', special: {}, note: '', usual: t.usual, days: t.days, events: t.events }; fresh = true; }
     var s = t.special || {};
     // A stale file shows the usual pattern (t.usual), so a one-off spot such as an event never lingers as "Usually:".
-    var where = !fresh && t.usual && t.usual.spot ? t.usual : t;
+    // For a season (WANDER_SEASON in config.js, until its date) that pattern is the season's, the same words build.py writes.
+    var where = !fresh ? seasonNow(window.WANDER_SEASON, d) || (t.usual && t.usual.spot ? t.usual : t) : t;
     var txt = (fresh ? 'Today: ' : 'Usually: ') + where.spot + (where.hours ? ' · ' + where.hours : '') + (fresh && s.name ? ' · Special: ' + s.name + (s.price ? ' $' + s.price : '') : '') + (fresh && t.note ? ' · ' + t.note : '');
     // A data-fresh-only strip (the hub's Order island) shows only today's real news; its stale fallback would repeat the island's text.
     strips.forEach(function (el) { if (!fresh && el.hasAttribute && el.hasAttribute('data-fresh-only')) return; el.textContent = txt; el.hidden = false; });
