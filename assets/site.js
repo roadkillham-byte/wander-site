@@ -139,7 +139,7 @@ function spotMap(t, today) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }
 // The Shot of the Day for /today/ and /coffee/, from t.shot ({date, in, out, seconds, bean, roasted, guest, taste}, written by tools/shot.py), as {title, numbers, beans,
-// about, taste, guest}. facts is {bean: {full, by, about, notes}} from beans.json, which build.py puts on the page. A bean that isn't there shows its name only;
+// about, taste, guest}. facts is {bean: {full, by, about, notes, words, tastes}} (words and tastes: Sam's own wording, used as is) from beans.json, which build.py puts on the page. A bean that isn't there shows its name only;
 // where out and seconds can be a range ("36-38") and guest is the day's first customer, who said yes to being here ({name, about, said}),
 // or null when there is none, it is dated ahead, or it is more than a week old. Only numbers and short labels are ever shown.
 function beanFact(facts, bean) { return facts && Object.prototype.hasOwnProperty.call(facts, bean) ? facts[bean] : null; }
@@ -152,10 +152,10 @@ function shotWords(shot, today, facts) {
   var g = shot.guest && shot.guest.name ? shot.guest : null, to = function (v) { return String(v).replace('-', ' to '); };
   return { title: 'Shot of the day' + (age === 0 ? '' : ', ' + DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()]),
     numbers: to(shot.in) + ' g in · ' + to(shot.out) + ' g out' + (parseFloat(shot.seconds) > 0 ? ' · ' + to(shot.seconds) + ' seconds' : ''),
-    beans: [fact ? fact.full + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
-    about: fact ? fact.about : '',
-    taste: shot.taste ? 'What to expect: ' + shot.taste : fact && fact.notes ? 'What to expect, says the roaster: ' + fact.notes : '',
-    guest: g ? ['First customer: ' + g.name, g.about || '', g.said ? '“' + g.said + '”' : ''] : ['', 'Be first at the hatch and, if you like, your name goes here.', ''] };
+    beans: fact && fact.words ? [fact.words, shot.taste ? '' : fact.tastes, shot.roasted ? 'Roasted ' + shot.roasted + '.' : ''].filter(Boolean).join(' ') : [fact ? fact.full + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
+    about: fact && !fact.words ? fact.about : '',
+    taste: shot.taste ? 'What to expect: ' + shot.taste : fact && fact.notes && !fact.words ? 'What to expect, says the roaster: ' + fact.notes : '',
+    guest: g ? ['First customer: ' + g.name, g.about || '', g.said ? '“' + g.said + '”' : ''] : ['', 'Be the first at the van and if you\'d like, your name can go here at the Shot of the Day!', ''] };
 }
 // The shot history for /coffee/, from shots.json (newest day first): [{bean, rows: [[date, in, out, seconds]]}], a new group each time the bean changes.
 function shotGroups(shots, facts) {
