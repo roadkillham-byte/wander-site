@@ -1,0 +1,21 @@
+{"shots": [
+{"date": "2026-12-31", "in": 17.9, "out": 36, "seconds": 24, "bean": "Atomic Three"},
+{"date": "2026-12-31", "in": 17.9, "out": "36-38", "seconds": "24-27", "bean": "Atomic Three", "day": true},
+{"date": "2026-12-28", "in": 15.9, "out": 32, "seconds": 16, "bean": "Julius"},
+{"date": "2026-12-28", "in": 17.7, "out": 35.9, "seconds": 32, "bean": "Julius"},
+{"date": "2026-12-27", "in": 15, "out": 30, "bean": "Julius"},
+{"date": "2026-12-27", "in": 19.8, "out": 40, "seconds": 30, "bean": "Julius"},
+{"date": "2026-12-26", "in": 15, "out": 30, "bean": "Julius", "day": true},
+{"date": "2026-12-21", "in": "17.5-19.5", "out": "37-42", "bean": "Julius", "day": true},
+{"date": "2026-12-19", "in": 19.5, "out": 38, "seconds": 45, "bean": "Julius"},
+{"date": "2026-12-17", "in": 20.5, "out": 47.2, "seconds": 10, "bean": "Julius"},
+{"date": "2026-12-17", "in": 18.8, "out": 36, "seconds": 13, "bean": "Julius"},
+{"date": "2026-12-17", "in": 16.1, "out": 19.9, "seconds": 40, "bean": "Julius"},
+{"date": "2026-12-17", "in": 19.9, "out": 23.5, "seconds": 104, "bean": "Julius"},
+{"date": "2026-12-17", "in": 18, "out": 28.9, "seconds": 42.32, "bean": "Julius"},
+{"date": "2026-12-13", "in": 20.5, "out": 41, "bean": "Julius"},
+{"date": "2026-12-13", "in": 19.1, "out": 40.1, "seconds": 23, "bean": "Julius"},
+{"date": "2026-12-13", "in": 18, "out": 40.3, "seconds": 14.62, "bean": "Julius"},
+{"date": "2026-12-13", "in": 17.7, "out": 38.7, "seconds": 18.5, "bean": "Julius"},
+{"date": "2026-12-12", "in": 18, "out": 36, "seconds": 30, "bean": "Julius"}
+]}
