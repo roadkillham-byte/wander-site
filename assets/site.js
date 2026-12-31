@@ -144,19 +144,30 @@ var BEAN_FACTS = { 'Atomic Three': { by: 'Sprocket Coffee Roasters', about: 'Lig
 // where out and seconds can be a range ("36-38") and guest is the day's first customer, who said yes to being here ({name, about, said}),
 // or null when there is none, it is dated ahead, or it is more than a week old. Only numbers and short labels are ever shown.
 function shotWords(shot, today) {
-  if (!shot || !(shot.in > 0) || !(parseFloat(shot.out) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(shot.date))) return null;
+  if (!shot || !(parseFloat(shot.in) > 0) || !(parseFloat(shot.out) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(shot.date))) return null;
   var age = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(shot.date + 'T00:00:00Z')) / 864e5);
   if (!(age >= 0 && age <= 7)) return null;
   var dt = new Date(shot.date + 'T00:00:00Z');
   var fact = Object.prototype.hasOwnProperty.call(BEAN_FACTS, shot.bean) ? BEAN_FACTS[shot.bean] : null;
   var g = shot.guest && shot.guest.name ? shot.guest : null, to = function (v) { return String(v).replace('-', ' to '); };
   return { title: 'Shot of the day' + (age === 0 ? '' : ', ' + DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()]),
-    numbers: shot.in + ' g in · ' + to(shot.out) + ' g out' + (parseFloat(shot.seconds) > 0 ? ' · ' + to(shot.seconds) + ' seconds' : ''),
+    numbers: to(shot.in) + ' g in · ' + to(shot.out) + ' g out' + (parseFloat(shot.seconds) > 0 ? ' · ' + to(shot.seconds) + ' seconds' : ''),
     beans: [fact ? shot.bean + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
     about: fact ? fact.about : '',
     guest: g ? ['First customer: ' + g.name, g.about || '', g.said ? '“' + g.said + '”' : ''] : ['', 'Be first at the hatch and, if you like, your name goes here.', ''] };
 }
-var WanderSite = { shotWords: shotWords, spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays, seasonNow: seasonNow };
+// The shot history for /today/, from shots.json (newest day first): [{bean, rows: [[date, in, out, seconds]]}], a new group each time the bean changes.
+function shotGroups(shots) {
+  var to = function (v) { return parseFloat(v) > 0 ? String(v).replace('-', '–') : '–'; }, groups = [], last = '';
+  (Array.isArray(shots) ? shots : []).forEach(function (s) {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.date)) || !(parseFloat(s.in) > 0) || !(parseFloat(s.out) > 0)) return;
+    var bean = s.bean || 'Bean not noted', g = groups[groups.length - 1], day = +s.date.slice(8) + ' ' + MON[+s.date.slice(5, 7) - 1] + ' ' + s.date.slice(2, 4);
+    if (!g || g.bean !== bean) { groups.push(g = { bean: bean, rows: [] }); last = ''; }
+    g.rows.push([(day === last ? '' : day) + (s.day ? (day === last ? '' : ', ') + 'all day' : ''), to(s.in), to(s.out), to(s.seconds)]); last = day;
+  });
+  return groups;
+}
+var WanderSite = { shotWords: shotWords, shotGroups: shotGroups, spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays, seasonNow: seasonNow };
 if (typeof module === 'object' && module.exports) module.exports = WanderSite;
 if (typeof window !== 'undefined') (function () {
   // A privacy signal (Do Not Track or Global Privacy Control) means nothing is sent and nothing is stored: no storage handle at all.
@@ -324,6 +335,16 @@ if (typeof window !== 'undefined') (function () {
   // The thumb bar repeats the hero's buttons, so it only shows once those have scrolled away.
   var bar = document.querySelector && document.querySelector('.bar'), heroBtn = bar && document.querySelector('.hero .btn');
   if (heroBtn && window.IntersectionObserver) new IntersectionObserver(function (es) { bar.style.display = es[es.length - 1].isIntersecting ? 'none' : ''; }).observe(heroBtn);
+  // The shot history on /today/: stays hidden unless shots.json has shots in it.
+  var shotList = document.querySelector && document.querySelector('[data-shots]'), shotBody = shotList && shotList.querySelector('table');
+  if (shotBody) fetch(BASE + '/shots.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (h) {
+    shotGroups(h.shots).forEach(function (g) {
+      var body = shotBody.appendChild(document.createElement('tbody')), row = function (cells, tag) { var tr = body.appendChild(document.createElement('tr')); cells.forEach(function (c) { tr.appendChild(document.createElement(tag)).textContent = c; }); return tr; };
+      var head = row([g.bean], 'th').firstChild; head.colSpan = 4; head.scope = 'rowgroup';
+      g.rows.forEach(function (r) { row(r, 'td'); });
+      shotList.hidden = false;
+    });
+  }).catch(function () {});
   var strips = document.querySelectorAll('#today-strip');
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
     var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d;
