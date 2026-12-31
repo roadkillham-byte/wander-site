@@ -138,30 +138,31 @@ function spotMap(t, today) {
   var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }
-// What to say about a bean named in the Shot Log (Sam, 31 Dec 2026). A bean that isn't here shows its name only.
-var BEAN_FACTS = { 'Atomic Three': { by: 'Sprocket Coffee Roasters', about: 'Light-medium roast from Ethiopia, Colombia and Papua New Guinea' } };
-// The Shot of the Day for /today/, from t.shot ({date, in, out, seconds, bean, roasted, guest}, written by tools/shot.py), as {title, numbers, beans, about, guest},
+// The Shot of the Day for /today/ and /coffee/, from t.shot ({date, in, out, seconds, bean, roasted, guest, taste}, written by tools/shot.py), as {title, numbers, beans,
+// about, taste, guest}. facts is {bean: {full, by, about, notes}} from beans.json, which build.py puts on the page. A bean that isn't there shows its name only;
 // where out and seconds can be a range ("36-38") and guest is the day's first customer, who said yes to being here ({name, about, said}),
 // or null when there is none, it is dated ahead, or it is more than a week old. Only numbers and short labels are ever shown.
-function shotWords(shot, today) {
+function beanFact(facts, bean) { return facts && Object.prototype.hasOwnProperty.call(facts, bean) ? facts[bean] : null; }
+function shotWords(shot, today, facts) {
   if (!shot || !(parseFloat(shot.in) > 0) || !(parseFloat(shot.out) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(shot.date))) return null;
   var age = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(shot.date + 'T00:00:00Z')) / 864e5);
   if (!(age >= 0 && age <= 7)) return null;
   var dt = new Date(shot.date + 'T00:00:00Z');
-  var fact = Object.prototype.hasOwnProperty.call(BEAN_FACTS, shot.bean) ? BEAN_FACTS[shot.bean] : null;
+  var fact = beanFact(facts, shot.bean);
   var g = shot.guest && shot.guest.name ? shot.guest : null, to = function (v) { return String(v).replace('-', ' to '); };
   return { title: 'Shot of the day' + (age === 0 ? '' : ', ' + DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()]),
     numbers: to(shot.in) + ' g in · ' + to(shot.out) + ' g out' + (parseFloat(shot.seconds) > 0 ? ' · ' + to(shot.seconds) + ' seconds' : ''),
-    beans: [fact ? shot.bean + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
+    beans: [fact ? fact.full + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
     about: fact ? fact.about : '',
+    taste: shot.taste ? 'What to expect: ' + shot.taste : fact && fact.notes ? 'What to expect, says the roaster: ' + fact.notes : '',
     guest: g ? ['First customer: ' + g.name, g.about || '', g.said ? '“' + g.said + '”' : ''] : ['', 'Be first at the hatch and, if you like, your name goes here.', ''] };
 }
-// The shot history for /today/, from shots.json (newest day first): [{bean, rows: [[date, in, out, seconds]]}], a new group each time the bean changes.
-function shotGroups(shots) {
+// The shot history for /coffee/, from shots.json (newest day first): [{bean, rows: [[date, in, out, seconds]]}], a new group each time the bean changes.
+function shotGroups(shots, facts) {
   var to = function (v) { return parseFloat(v) > 0 ? String(v).replace('-', '–') : '–'; }, groups = [], last = '';
   (Array.isArray(shots) ? shots : []).forEach(function (s) {
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.date)) || !(parseFloat(s.in) > 0) || !(parseFloat(s.out) > 0)) return;
-    var bean = s.bean || 'Bean not noted', g = groups[groups.length - 1], day = +s.date.slice(8) + ' ' + MON[+s.date.slice(5, 7) - 1] + ' ' + s.date.slice(2, 4);
+    var fact = beanFact(facts, s.bean), bean = fact ? fact.full + ' by ' + fact.by : s.bean || 'Bean not noted', g = groups[groups.length - 1], day = +s.date.slice(8) + ' ' + MON[+s.date.slice(5, 7) - 1] + ' ' + s.date.slice(2, 4);
     if (!g || g.bean !== bean) { groups.push(g = { bean: bean, rows: [] }); last = ''; }
     g.rows.push([(day === last ? '' : day) + (s.day ? (day === last ? '' : ', ') + 'all day' : ''), to(s.in), to(s.out), to(s.seconds)]); last = day;
   });
@@ -335,10 +336,12 @@ if (typeof window !== 'undefined') (function () {
   // The thumb bar repeats the hero's buttons, so it only shows once those have scrolled away.
   var bar = document.querySelector && document.querySelector('.bar'), heroBtn = bar && document.querySelector('.hero .btn');
   if (heroBtn && window.IntersectionObserver) new IntersectionObserver(function (es) { bar.style.display = es[es.length - 1].isIntersecting ? 'none' : ''; }).observe(heroBtn);
-  // The shot history on /today/: stays hidden unless shots.json has shots in it.
+  var facts = {}, factBox = document.querySelector && document.querySelector('[data-beans]');
+  try { if (factBox) facts = JSON.parse(factBox.getAttribute('data-beans')); } catch (e) {}
+  // The shot history on /coffee/: stays hidden unless shots.json has shots in it.
   var shotList = document.querySelector && document.querySelector('[data-shots]'), shotBody = shotList && shotList.querySelector('table');
   if (shotBody) fetch(BASE + '/shots.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (h) {
-    shotGroups(h.shots).forEach(function (g) {
+    shotGroups(h.shots, facts).forEach(function (g) {
       var body = shotBody.appendChild(document.createElement('tbody')), row = function (cells, tag) { var tr = body.appendChild(document.createElement('tr')); cells.forEach(function (c) { tr.appendChild(document.createElement(tag)).textContent = c; }); return tr; };
       var head = row([g.bean], 'th').firstChild; head.colSpan = 4; head.scope = 'rowgroup';
       g.rows.forEach(function (r) { row(r, 'td'); });
@@ -348,8 +351,8 @@ if (typeof window !== 'undefined') (function () {
   var strips = document.querySelectorAll('#today-strip');
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
     var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d;
-    var shot = shotWords(t.shot, d), shotBox = shot && document.querySelector('[data-shot]');
-    if (shotBox) { shotBox.querySelector('h2').textContent = shot.title; var sp = shotBox.querySelectorAll('p'); sp[0].textContent = shot.numbers; sp[1].textContent = shot.beans; sp[1].hidden = !shot.beans; sp[2].textContent = shot.about; sp[2].hidden = !shot.about;
+    var shot = shotWords(t.shot, d, facts), shotBox = shot && document.querySelector('[data-shot]');
+    if (shotBox) { shotBox.querySelector('h2').textContent = shot.title; var sp = shotBox.querySelectorAll('p'); sp[0].textContent = shot.numbers; sp[1].textContent = shot.beans; sp[1].hidden = !shot.beans; sp[2].textContent = shot.about; sp[2].hidden = !shot.about; sp[3].textContent = shot.taste; sp[3].hidden = !shot.taste;
       shotBox.querySelectorAll('.shot-guest > *').forEach(function (el, i) { el.textContent = shot.guest[i]; el.hidden = !shot.guest[i]; }); shotBox.hidden = false; }
     // A dated booking in t.events is known in advance, so it shows as today's spot even when the 05:30 laptop job has not run
     // (laptop off or asleep). Sam's own same-day edit (the file dated today) still wins.
