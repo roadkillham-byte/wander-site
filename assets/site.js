@@ -138,7 +138,9 @@ function spotMap(t, today) {
   var e = ((t && t.events) || []).filter(function (x) { return x && x.date === today; })[0], town = (e && e.where) || 'Tea Gardens';
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot + (spot.indexOf(town) < 0 ? ', ' + town : '') + ' NSW');
 }
-// The Shot of the Day for /today/, from t.shot ({date, in, out, seconds, bean, roasted, guest}, written by tools/shot.py), as {title, numbers, beans, guest},
+// What to say about a bean named in the Shot Log (Sam, 31 Dec 2026). A bean that isn't here shows its name only.
+var BEAN_FACTS = { 'Atomic Three': { by: 'Sprocket Coffee Roasters', about: 'Light-medium roast from Ethiopia, Colombia and Papua New Guinea' } };
+// The Shot of the Day for /today/, from t.shot ({date, in, out, seconds, bean, roasted, guest}, written by tools/shot.py), as {title, numbers, beans, about, guest},
 // where out and seconds can be a range ("36-38") and guest is the day's first customer, who said yes to being here ({name, about, said}),
 // or null when there is none, it is dated ahead, or it is more than a week old. Only numbers and short labels are ever shown.
 function shotWords(shot, today) {
@@ -146,10 +148,12 @@ function shotWords(shot, today) {
   var age = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(shot.date + 'T00:00:00Z')) / 864e5);
   if (!(age >= 0 && age <= 7)) return null;
   var dt = new Date(shot.date + 'T00:00:00Z');
+  var fact = Object.prototype.hasOwnProperty.call(BEAN_FACTS, shot.bean) ? BEAN_FACTS[shot.bean] : null;
   var g = shot.guest && shot.guest.name ? shot.guest : null, to = function (v) { return String(v).replace('-', ' to '); };
   return { title: 'Shot of the day' + (age === 0 ? '' : ', ' + DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()]),
     numbers: shot.in + ' g in · ' + to(shot.out) + ' g out' + (parseFloat(shot.seconds) > 0 ? ' · ' + to(shot.seconds) + ' seconds' : ''),
-    beans: [shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
+    beans: [fact ? shot.bean + ' by ' + fact.by : shot.bean, shot.roasted ? 'roasted ' + shot.roasted : ''].filter(Boolean).join(', '),
+    about: fact ? fact.about : '',
     guest: g ? ['First customer: ' + g.name, g.about || '', g.said ? '“' + g.said + '”' : ''] : ['', 'Be first at the hatch and, if you like, your name goes here.', ''] };
 }
 var WanderSite = { shotWords: shotWords, spotMap: spotMap, namedEvent: namedEvent, reviewLinkHtml: reviewLinkHtml, eventForLink: eventForLink, quietSignal: quietSignal, tagUrl: tagUrl, finderState: finderState, siteBase: siteBase, comingDays: comingDays, seasonNow: seasonNow };
@@ -324,7 +328,7 @@ if (typeof window !== 'undefined') (function () {
   if (strips.length) fetch(BASE + '/today.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (t) {
     var d = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), fresh = t.date === d;
     var shot = shotWords(t.shot, d), shotBox = shot && document.querySelector('[data-shot]');
-    if (shotBox) { shotBox.querySelector('h2').textContent = shot.title; var sp = shotBox.querySelectorAll('p'); sp[0].textContent = shot.numbers; sp[1].textContent = shot.beans; sp[1].hidden = !shot.beans;
+    if (shotBox) { shotBox.querySelector('h2').textContent = shot.title; var sp = shotBox.querySelectorAll('p'); sp[0].textContent = shot.numbers; sp[1].textContent = shot.beans; sp[1].hidden = !shot.beans; sp[2].textContent = shot.about; sp[2].hidden = !shot.about;
       shotBox.querySelectorAll('.shot-guest > *').forEach(function (el, i) { el.textContent = shot.guest[i]; el.hidden = !shot.guest[i]; }); shotBox.hidden = false; }
     // A dated booking in t.events is known in advance, so it shows as today's spot even when the 05:30 laptop job has not run
     // (laptop off or asleep). Sam's own same-day edit (the file dated today) still wins.
