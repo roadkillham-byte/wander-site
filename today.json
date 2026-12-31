@@ -246,5 +246,11 @@
       "spot": "Folk & Fare markets",
       "hours": "7am to 12pm"
     }
+  },
+  "shot": {
+    "date": "2026-12-31",
+    "in": 17.9,
+    "out": "36-38",
+    "seconds": "24-27"
   }
 }
