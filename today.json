@@ -250,8 +250,8 @@
   "shot": {
     "date": "2026-12-31",
     "in": 17.9,
-    "out": "36-38",
-    "seconds": "24-27",
+    "out": 36,
+    "seconds": 24,
     "bean": "Atomic Three"
   }
 }
