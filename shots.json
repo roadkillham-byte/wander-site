@@ -1,6 +1,6 @@
 {"shots": [
-{"date": "2026-12-31", "in": 17.9, "out": 36, "seconds": 24, "bean": "Atomic Three"},
-{"date": "2026-12-31", "in": 17.9, "out": "36-38", "seconds": "24-27", "bean": "Atomic Three", "day": true},
+{"date": "2026-12-31", "in": 17.9, "out": 36, "seconds": 24, "bean": "Atomic 3"},
+{"date": "2026-12-31", "in": 17.9, "out": "36-38", "seconds": "24-27", "bean": "Atomic 3", "day": true},
 {"date": "2026-12-28", "in": 15.9, "out": 32, "seconds": 16, "bean": "Julius"},
 {"date": "2026-12-28", "in": 17.7, "out": 35.9, "seconds": 32, "bean": "Julius"},
 {"date": "2026-12-27", "in": 15, "out": 30, "bean": "Julius"},
