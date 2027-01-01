@@ -1,4 +1,5 @@
 {"shots": [
+{"date": "2027-01-01", "in": 18.6, "out": "36-38", "seconds": "34-37", "bean": "Atomic 3"},
 {"date": "2026-12-31", "in": 17.9, "out": 36, "seconds": 24, "bean": "Atomic 3"},
 {"date": "2026-12-31", "in": 17.9, "out": "36-38", "seconds": "24-27", "bean": "Atomic 3", "day": true},
 {"date": "2026-12-28", "in": 15.9, "out": 32, "seconds": 16, "bean": "Julius"},
