@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01",
-  "spot": "Reflections Jimmys Beach, Hawks Nest",
+  "date": "2027-01-02",
+  "spot": "Folk & Fare markets",
   "hours": "7am to 12pm",
   "special": {
     "name": "",
@@ -93,6 +93,13 @@
       "hours": "7am to 12pm"
     },
     {
+      "date": "2027-01-04",
+      "name": "Reflections Jimmys Beach",
+      "where": "Hawks Nest",
+      "spot": "Reflections Jimmys Beach, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
       "date": "2027-01-05",
       "name": "Reflections Jimmys Beach",
       "where": "Hawks Nest",
@@ -105,6 +112,13 @@
       "where": "Reflections Hawks Nest",
       "spot": "Lions BBQ, Reflections Hawks Nest",
       "hours": "7am to 10:30am"
+    },
+    {
+      "date": "2027-01-07",
+      "name": "Reflections Jimmys Beach",
+      "where": "Hawks Nest",
+      "spot": "Reflections Jimmys Beach, Hawks Nest",
+      "hours": "7am to 12pm"
     },
     {
       "date": "2027-01-08",
@@ -220,6 +234,27 @@
     },
     {
       "date": "2027-01-27",
+      "name": "Reflections Jimmys Beach",
+      "where": "Hawks Nest",
+      "spot": "Reflections Jimmys Beach, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-28",
+      "name": "Reflections Jimmys Beach",
+      "where": "Hawks Nest",
+      "spot": "Reflections Jimmys Beach, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-29",
+      "name": "Reflections Jimmys Beach",
+      "where": "Hawks Nest",
+      "spot": "Reflections Jimmys Beach, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
+      "date": "2027-01-31",
       "name": "Reflections Jimmys Beach",
       "where": "Hawks Nest",
       "spot": "Reflections Jimmys Beach, Hawks Nest",

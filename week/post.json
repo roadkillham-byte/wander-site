@@ -4,6 +4,13 @@
   "range": "4 Jan to 10 Jan",
   "days": [
     {
+      "date": "2027-01-04",
+      "label": "Mon 4 Jan",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
+    },
+    {
       "date": "2027-01-05",
       "label": "Tue 5 Jan",
       "place": "Reflections Jimmys Beach",
@@ -16,6 +23,13 @@
       "place": "Reflections Hawks Nest",
       "detail": "Lions BBQ, Booner St, Hawks Nest",
       "hours": "7am to 10:30am"
+    },
+    {
+      "date": "2027-01-07",
+      "label": "Thu 7 Jan",
+      "place": "Reflections Jimmys Beach",
+      "detail": "Coorilla St, Hawks Nest",
+      "hours": "7am to 12pm"
     },
     {
       "date": "2027-01-08",
@@ -39,6 +53,6 @@
       "hours": "7am to 12pm"
     }
   ],
-  "text": "Where's Wander? 4 Jan to 10 Jan\n\nTue 5 Jan: Reflections Jimmys Beach, 7am to 12pm\nWed 6 Jan: Reflections Hawks Nest, 7am to 10:30am\nFri 8 Jan: Reflections Hawks Nest, 7am to 12pm\nSat 9 Jan: Folk & Fare Providores, 7am to 12pm\nSun 10 Jan: Reflections Jimmys Beach, 7am to 12pm\n\nPlans can shift, so wandercoffee.com.au/today has the latest.\n\nCome Find Us,\n\nOut There",
-  "image": "https://wandercoffee.com.au/week/week-2027-01-04-950785fe.png"
+  "text": "Where's Wander? 4 Jan to 10 Jan\n\nMon 4 Jan: Reflections Jimmys Beach, 7am to 12pm\nTue 5 Jan: Reflections Jimmys Beach, 7am to 12pm\nWed 6 Jan: Reflections Hawks Nest, 7am to 10:30am\nThu 7 Jan: Reflections Jimmys Beach, 7am to 12pm\nFri 8 Jan: Reflections Hawks Nest, 7am to 12pm\nSat 9 Jan: Folk & Fare Providores, 7am to 12pm\nSun 10 Jan: Reflections Jimmys Beach, 7am to 12pm\n\nPlans can shift, so wandercoffee.com.au/today has the latest.\n\nCome Find Us,\n\nOut There",
+  "image": "https://wandercoffee.com.au/week/week-2027-01-04-c68ddebf.png"
 }
