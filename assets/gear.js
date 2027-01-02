@@ -25,6 +25,7 @@
   form.addEventListener('submit', (e) => { e.preventDefault(); if (card) pay(card); });
 
   function render() {
+    if (!lines().some((l) => item(l.id).lesson)) for (const l of lines()) if (item(l.id).withLesson) qty[l.id] = 0;   // the lesson came out of the order, so its extra does too
     pending = null;   // anything changed: the next pay is a new attempt
     $('#gear-fee').textContent = fee() ? ' (' + money(fee()) + ' postage)' : '';
     $('#gear-get').hidden = !!monthly || lessonsOnly() || clothes().length > 0; $('#gear-deliver').hidden = beans();
@@ -55,7 +56,7 @@
   }
   // Change or remove a line right where the buyer pays.
   function editLine(id) {
-    const i = item(id), line = lines().find((l) => l.id === id), box = el('span', '', 'gear-edit'), most = i.lesson ? 1 : i.beans ? Infinity : 5;
+    const i = item(id), line = lines().find((l) => l.id === id), box = el('span', '', 'gear-edit'), most = i.lesson || i.withLesson ? 1 : i.beans ? Infinity : 5;
     const put = (n) => { if (monthly) { if (n) monthly.qty = n; else monthly = null; } else qty[id] = n; render(); };
     const button = (text, label, cls, n) => { const x = el('button', text, cls); x.type = 'button'; x.dataset.key = label.split(' ')[0] + ' ' + id; x.setAttribute('aria-label', label + ' ' + i.name); x.onclick = () => { if (cls === 'gear-remove' || (n > 0 && n <= most)) put(n); }; return x; };   // checked here too: unlocking after a failed payment switches every button back on
     if (most > 1) {
@@ -230,12 +231,15 @@
       photo: box.querySelector('img').getAttribute('src'), closed: open ? box.dataset.tag : 'Back soon', body: box, review: 'lesson' });
     if (first && window.location.hash === '#lesson') sheet.showModal();
     orderBox(box, open); if (!open) return;
+    const kit = shop.items.find((i) => i.withLesson), alone = kit && shop.items.find((i) => !i.withLesson && i.name.split(' (')[0] === kit.name.split(' (')[0]), extra = el('label', '', 'gear-addon'), tick = el('input');
+    tick.type = 'checkbox';   // never ticked for the buyer
+    if (kit) { extra.append(tick, el('span', 'Add a ' + kit.name.split(' (')[0] + ': an AeroPress, a metal filter, coffee and my recipe card' + (alone ? '. ' + money(alone.price) + ' on its own' : '')), el('span', '+' + money(kit.price), 'gear-price')); const soon = box.querySelector('.lesson-kit'); if (soon) soon.hidden = true; }
     const row = (text, l, label) => {
       const r = el('div', '', 'gear-bean'), line = el('div', '', 'gear-buy'), go = el('button', label, 'btn'); go.type = 'button';
       line.append(el('span', text), el('span', money(l.price), 'gear-price')); r.append(line, go);
-      go.onclick = () => { monthly = null; for (const x of all) qty[x.id] = 0; qty[l.id] = 1; added(sheet); }; return r;
+      go.onclick = () => { monthly = null; for (const x of all) qty[x.id] = 0; qty[l.id] = 1; if (kit) qty[kit.id] = tick.checked ? 1 : 0; added(sheet); }; return r;
     };
-    box.querySelector('.gear-order').replaceChildren(
+    box.querySelector('.gear-order').replaceChildren(...(kit ? [extra] : []),
       intro ? row('Introduction, one person', intro, 'Get the introduction') : row('One person', one, 'Get a lesson'),
       ...(intro ? [el('p', (shop.introLeft === 1 ? 'The last one' : 'Only ' + shop.introLeft + ' left') + ' at this price. After that a lesson is ' + money(one.price) + '.')] : []),
       row('You and a friend, together', two, 'Get it for two'),
@@ -243,7 +247,7 @@
   }
   function list() {
     const addons = shop.items.filter((i) => content(i.id).addon);
-    shop.items.filter((i) => !content(i.id).addon).forEach((i, n) => gearIsland(i, n ? [] : addons));
+    shop.items.filter((i) => !content(i.id).addon && !i.withLesson).forEach((i, n) => gearIsland(i, n ? [] : addons));
     clothesIslands();
   }
   // From the links in our emails (stop monthly beans, stop refill reminders): a button, never an automatic stop, so a mail scanner opening the link changes nothing.
